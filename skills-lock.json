@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "git-commit": {
+      "commit": "40eecb31fd6db62ae98ca598e81eddca2e994984",
+      "computedHash": "84ef65d2208f42a05fde0d95592f7f5368378dd22949f43e4d56f83221377a56",
+      "skillPath": "skills/git-commit/SKILL.md",
+      "source": "JUNERDD/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
