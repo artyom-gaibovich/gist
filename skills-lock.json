@@ -6,6 +6,27 @@
       "skillPath": "skills/git-commit/SKILL.md",
       "source": "JUNERDD/skills",
       "sourceType": "github"
+    },
+    "mr": {
+      "commit": "40eecb31fd6db62ae98ca598e81eddca2e994984",
+      "computedHash": "58e059251a61d3065899cdfa92bea30b37905a4041673a9a3a3fc6033ae23ad3",
+      "skillPath": "skills/mr/SKILL.md",
+      "source": "JUNERDD/skills",
+      "sourceType": "github"
+    },
+    "release": {
+      "commit": "44d47ca3a68e8ca8621c60a89cbe7ec44a1a277d",
+      "computedHash": "bd246d977f855436f351c264d7a0959b2eacfad60b6f705a60c89fb1a41103a0",
+      "skillPath": "skills/release/SKILL.md",
+      "source": "basmilius/skills",
+      "sourceType": "github"
+    },
+    "release-notes": {
+      "commit": "44d47ca3a68e8ca8621c60a89cbe7ec44a1a277d",
+      "computedHash": "2b3841c36cf9540e640a5f46b0ebf378058a9b1832be2c416f2928ef50812967",
+      "skillPath": "skills/release-notes/SKILL.md",
+      "source": "basmilius/skills",
+      "sourceType": "github"
     }
   },
   "version": 2
