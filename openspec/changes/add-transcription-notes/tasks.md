@@ -8,12 +8,12 @@
 
 ## 2. First local transcript
 
-- [ ] 2.1 Create versioned SQLite storage for records, segments and jobs. Test migrations, reopen and atomic transcript completion on a temporary database.
-- [ ] 2.2 Implement model setup with verified downloads. Test missing, corrupt and ready states and verify a failed replacement retains the previous model.
-- [ ] 2.3 Implement local file selection, format and size validation, course and tags, FFmpeg conversion and local recognition. Verify a Russian file reaches the library offline and empty speech produces an actionable error.
-- [ ] 2.4 Display full text and copy it only after a successful clipboard write. Test order, empty and malformed records, permission denial and manual selection on the Mac.
-- [ ] 2.5 Document the first-run model installation and verify the saved transcript survives an app restart.
-- [ ] 2.6 For the existing browser detail surface, locate the pinned client from docs/reverse-engineering/progress.md and implement T05 with its current record API. Verify textOnly and raw shapes, prompt preparation and clipboard failure in that client.
+- [x] 2.1 Create versioned SQLite storage for records, segments and jobs. Test migrations, reopen and atomic transcript completion on a temporary database.
+- [x] 2.2 Implement model setup with verified downloads. Test missing, corrupt and ready states and verify a failed replacement retains the previous model.
+- [x] 2.3 Implement local file selection, format and size validation, course and tags, FFmpeg conversion and local recognition. Verify a Russian file reaches the library offline and empty speech produces an actionable error.
+- [x] 2.4 Display full text and copy it only after a successful clipboard write. Test order, empty and malformed records, permission denial and manual selection on the Mac.
+- [x] 2.5 Document the first-run model installation and verify the saved transcript survives an app restart.
+- [x] 2.6 For the existing browser detail surface, locate the pinned client from docs/reverse-engineering/progress.md and implement T05 with its current record API. Verify textOnly and raw shapes, prompt preparation and clipboard failure in that client.
 
 ## 3. Workspace and input sources
 

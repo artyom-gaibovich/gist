@@ -11,7 +11,18 @@ name = "reeltext_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+rfd = { version = "0.15", default-features = false }
+sha2 = "0.11"
+fs2 = "0.4"
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }
 tauri = { version = "2", features = [] }
+
+[profile.dev.package.sha2]
+opt-level = 3
 
 [profile.release]
 codegen-units = 1
