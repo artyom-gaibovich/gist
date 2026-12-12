@@ -1,6 +1,6 @@
 # ReelText
 
-An English, source-based OpenSpec baseline for one product spanning two [pinned repositories](docs/reverse-engineering/progress.md). No application code is included. Requirements describe current behavior, including incompatible paths. They are not a change proposal.
+An English, source-based OpenSpec baseline for one product spanning two [pinned repositories](docs/reverse-engineering/progress.md). The [macOS client](apps/desktop/) is in development. See the [desktop guide](docs/desktop/README.md) for setup and current scope. Requirements describe current behavior, including incompatible paths. They are not a change proposal.
 
 | Capability | Scope |
 |---|---|
@@ -10,4 +10,4 @@ An English, source-based OpenSpec baseline for one product spanning two [pinned 
 
 Start with the [journeys](docs/reverse-engineering/capability-map.md) and [system overview](docs/reverse-engineering/system-overview.md). Use the [API matrix](docs/reverse-engineering/api-contract-matrix.md) and [evidence index](docs/reverse-engineering/traceability.md) to check a requirement. [Inconsistencies](docs/reverse-engineering/inconsistencies.md) distinguish contract conflicts from [gaps and runtime unknowns](docs/reverse-engineering/gaps.md).
 
-Validation command from this directory is `openspec validate --all --strict`. Application behavior was reviewed statically.
+Validation command from this directory is `openspec validate --all --strict`. The browser baseline was reviewed statically.

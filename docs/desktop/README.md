@@ -2,7 +2,21 @@
 
 ## С чего продолжить
 
-В репозитории есть описание действующего веб-продукта, согласованное направление интерфейса и предложение по десктопному клиенту. Следующая сессия может начать с первого пункта [плана реализации](../../openspec/changes/add-transcription-notes/tasks.md). Статус планирования проверяется из корня проекта.
+В [apps/desktop](../../apps/desktop/) есть каркас Tauri 2 с React и TypeScript. Окно открывается с формой над пустой библиотекой. Распознавание проверено отдельно в CLI. Подключение к приложению начинается со второго этапа [плана](../../openspec/changes/add-transcription-notes/tasks.md).
+
+### Запуск для разработчика
+
+Из корня проекта на подготовленном Mac выполнить
+
+```sh
+source "$HOME/.cargo/env"
+export PATH="$HOME/.bun/bin:$PATH"
+cd apps/desktop
+bun install --frozen-lockfile
+bun run tauri dev
+```
+
+Для проверки без запуска окна использовать `bun run build` и `cargo check --locked --manifest-path src-tauri/Cargo.toml` из `apps/desktop`. Для проверки плана и просмотра прототипа из корня проекта выполнить
 
 ```sh
 openspec status --change add-transcription-notes
@@ -16,9 +30,9 @@ open docs/desktop/ReelText-prototype.html
 - [Архитектура](../../openspec/changes/add-transcription-notes/design.md) фиксирует решения и компромиссы.
 - [Сценарии приёмки](../../openspec/changes/add-transcription-notes/specs/) описывают рабочее приложение. В [исходных спецификациях](../../openspec/specs/) и [карте текущих сценариев](../reverse-engineering/capability-map.md) описан веб-продукт. Исходники двух прежних приложений находятся за пределами этого репозитория.
 
-Для старта следующей сессии после принятия предложения можно использовать такой запрос.
+### Запрос для следующей сессии
 
-> Прочитай docs/desktop/README.md, открой прототип и продолжи по openspec-apply-change add-transcription-notes. Начни с незакрытых задач первого этапа. Сохрани вариант C и проверь первый рабочий маршрут на Mac. Отмечай только проверенные задачи в tasks.md.
+> Прочитай docs/desktop/README.md, изучи docs/desktop/ReelText-prototype.html и продолжи по openspec-apply-change add-transcription-notes с задачи 2.1. Выполни второй этап по порядку. Сохрани вариант C. Проверь на Mac путь от локального файла до копирования и повторного открытия после перезапуска. Используй многоязычную small с автоопределением языка, проверь русский и английский офлайн без перевода. Установка модели должна проходить из приложения без терминала. Для 2.6 проверь доступность закреплённого веб-клиента отдельно. Отмечай только проверенные задачи. В конце дай отчёт и промпт для следующей сессии.
 
 ## Что согласовано
 
@@ -36,7 +50,34 @@ open docs/desktop/ReelText-prototype.html
 
 ## Окружение разработчика
 
-Во время подготовки на Mac с arm64 найдены Command Line Tools, Homebrew, Node 23.2.0, CMake, ffmpeg, ffprobe, yt-dlp, Deno и OpenSpec CLI. Команды rustup, rustc, cargo, bun и whisper-cli отсутствовали в PATH. Это снимок окружения. Перед установкой повторить проверку. Порядок ниже предложен для будущей реализации.
+Проверено 12 декабря 2026 на macOS 27.2.1 (arm64).
+
+| Инструмент | Проверенная версия |
+| --- | --- |
+| Command Line Tools | Apple clang 15.0.0, SDK 14.4 |
+| Rust | rustup 1.29.3, rustc и cargo 1.100.1, stable, цель `aarch64-apple-darwin` |
+| Bun | 1.4.5 arm64 |
+| CMake | 4.1.1 |
+| FFmpeg и ffprobe | 9.0.2 |
+| yt-dlp | 2026.03.17 (zip в `/usr/local/bin/yt-dlp`), yt-dlp-ejs 0.8.0, Deno 2.9.7 |
+| OpenSpec | 2.3.0 |
+
+На этом Mac rustup установлен с профилем minimal, без изменения настроек оболочки. Homebrew отказался устанавливать Bun из-за версии Command Line Tools. Бинарник из архива `bun-darwin-aarch64.zip` установлен в `~/.bun/bin` после сверки SHA-256 с формулой Homebrew. В новом терминале перед работой выполнить
+
+```sh
+source "$HOME/.cargo/env"
+export PATH="$HOME/.bun/bin:$PATH"
+rustup target list --installed
+bun --version
+```
+
+Для проверки YouTube команда ниже вернула `jNQXAC9IVRw 19 webm`. Проверен разбор метаданных и выбор формата. Загрузка медиа относится к задаче 3.4. Установленная версия yt-dlp предупреждает о своём возрасте.
+
+```sh
+yt-dlp --ignore-config --no-playlist --simulate --print '%(id)s %(duration)s %(ext)s' 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
+```
+
+На другом Mac сначала проверить доступность инструментов.
 
 ```sh
 uname -m
@@ -68,7 +109,11 @@ deno --version
 
 ### Проверка локального Whisper
 
-Предложенный вариант — собрать whisper.cpp в отдельном каталоге разработчика. Ниже зафиксирован пример релиза для воспроизводимости. Для русского языка использовать мультиязычную модель `small`. Сначала проверить на коротком аудио. В команде FFmpeg заменить путь к входному файлу своим. [Релиз whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.2) · [Модели](https://github.com/ggml-org/whisper.cpp/tree/master/models) · [Параметры CLI](https://github.com/ggml-org/whisper.cpp/blob/master/examples/cli/cli.cpp)
+Проверка 1.2 прошла на M3 Pro с Metal. Сборка `v1.8.2` в `~/Developer/reeltext-tools/whisper.cpp` использует только системные динамические библиотеки по выводу `otool -L`. Для `ggml-small.bin` сверена сумма из `models/README.md` этого релиза. Локально вычисленный SHA-256 — `1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b`.
+
+После сборки и загрузки модели повторить проверку из корня проекта командой `python3 docs/desktop/check-whisper.py`. Скрипт синтезирует речь голосами Milena и Samantha, конвертирует её в WAV и запускает CLI с `-l auto` дважды для каждого языка. Во втором запуске `sandbox-exec` запрещает процессу сеть. Скрипт проверяет `result.language`, текст и порядок границ `offsets`. На каждой записи в обоих режимах получены одинаковые три сегмента на языке оригинала. Границы для `ru` — 0, 4320, 8080 и 9680 мс, для `en` — 0, 2920, 7720 и 8720 мс. Смешанная речь в одной записи не проверялась.
+
+На новом Mac разработчика собрать whisper.cpp в отдельном каталоге. Для русского и английского использовать мультиязычную модель `small` без суффикса `.en`. Сначала проверить на коротком аудио. В команде FFmpeg заменить путь к входному файлу своим. [Релиз whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.2) · [Модели](https://github.com/ggml-org/whisper.cpp/tree/master/models) · [Параметры CLI](https://github.com/ggml-org/whisper.cpp/blob/master/examples/cli/cli.cpp)
 
 ```sh
 mkdir -p "$HOME/Developer/reeltext-tools"
@@ -80,14 +125,14 @@ cmake --build build --config Release --target whisper-cli -j 4
 sh models/download-ggml-model.sh small
 ./build/bin/whisper-cli --help
 ffmpeg -i "/путь/к/записи.m4a" -t 30 -vn -ar 16000 -ac 1 -c:a pcm_s16le sample-ru.wav
-./build/bin/whisper-cli -m models/ggml-small.bin -f sample-ru.wav -l ru -oj -of sample-ru
+./build/bin/whisper-cli -m models/ggml-small.bin -f sample-ru.wav -l auto -oj -of sample-ru
 ```
 
 Успех — в `sample-ru.json` есть русский текст и последовательные границы сегментов. Повторить запуск с отключённой сетью. В приложении по умолчанию определять язык автоматически. При выборе модели показывать состояние установки, объём и ошибку. Загружать веса отдельно в каталог данных приложения, проверять контрольную сумму по доверенному манифесту и атомарно заменять файл. Веса, записи, базы и ключи остаются вне Git.
 
 ## Предлагаемая структура и зависимости
 
-В текущем репозитории пока нет package.json и Cargo.toml. После утверждения реализации создать приложение в `apps/desktop/` с помощью `bun create tauri-app` из каталога `apps/`. Выбрать имя каталога `desktop`, TypeScript, Bun, React, TypeScript. Задать отображаемое имя ReelText. Взять Vite из шаблона и зафиксировать разрешённые версии в `bun.lock` и `src-tauri/Cargo.lock`. [Создание проекта Tauri](https://v2.tauri.app/start/create-project/)
+Шаблон создан командой `bun create tauri-app desktop --template react-ts --manager bun --identifier com.reeltext.desktop --yes` из `apps/`. Повторно создавать проект не нужно. Проверены Tauri и CLI 2.13.0, React 19.3.1, TypeScript 6.0.3 и Vite 8.4.2. Разрешённые версии находятся в `bun.lock` и `src-tauri/Cargo.lock`. Остальные зависимости добавлять по мере реализации.
 
 | Слой | Предлагаемые зависимости | Задача |
 | --- | --- | --- |
@@ -134,4 +179,8 @@ bun run tauri dev
 
 ## Граница готовности
 
-Проверены демонстрационные переходы в Chromium и WebKit, включая имитацию буфера обмена, двухэтапную обработку и повтор после сбоя провайдера. Команды установки и сборки выше предназначены для следующего этапа. Реальные интеграции с микрофоном, Whisper, Keychain и облачными API предстоит проверить в рабочем приложении.
+Проверены демонстрационные переходы в прототипе, окно разработки Tauri и локальный Whisper на синтетической речи. В приложении пока нет сохранения, вызова Whisper, микрофона, Keychain и облачных API.
+
+Для получателя планируется открыть `.dmg`, перенести ReelText в «Программы» и запустить из Finder. Движок Whisper и программы обработки медиа должны входить в приложение. По текущему плану модель скачивается один раз через интерфейс. Терминал, Homebrew и установка инструментов разработки пользователю не нужны. Для локальных файлов после установки модели не нужны сеть и API-ключ.
+
+В конфигурации заданы цели `app` и `dmg`. Дистрибутив для передачи другому человеку пока не проверен. К этапу 6 стоит дополнить проверку запуска из Finder установкой скачанного [DMG](https://v2.tauri.app/distribute/dmg/) на чистом Mac по короткой инструкции, включая [подпись Developer ID и нотариализацию](https://v2.tauri.app/distribute/sign/macos/).

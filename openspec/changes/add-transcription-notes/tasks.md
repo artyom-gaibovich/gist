@@ -2,9 +2,9 @@
 
 ## 1. Mac development environment
 
-- [ ] 1.1 Follow docs/desktop/README.md to prepare the toolchain. Verify the Rust target, Bun and media executables and record tested versions.
-- [ ] 1.2 Build whisper.cpp and run the short Russian fixture twice, once offline. Check that the JSON contains ordered, nonempty speech with timestamps.
-- [ ] 1.3 Scaffold the Tauri 2 and React TypeScript app in apps/desktop, commit lockfiles and confirm the dev window opens on Mac.
+- [x] 1.1 Follow docs/desktop/README.md to prepare the toolchain. Verify the Rust target, Bun and media executables and record tested versions.
+- [x] 1.2 Build whisper.cpp and run the short Russian fixture twice, once offline. Check that the JSON contains ordered, nonempty speech with timestamps.
+- [x] 1.3 Scaffold the Tauri 2 and React TypeScript app in apps/desktop, commit lockfiles and confirm the dev window opens on Mac.
 
 ## 2. First local transcript
 
