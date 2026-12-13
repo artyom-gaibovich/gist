@@ -13,7 +13,7 @@ Review the exact release inputs. The local FFmpeg build reports GPLv3 or later a
 
 ## Build and notarize
 
-Install the [development toolchain](README.md), import the Developer ID Application certificate with its private key into Keychain, and configure a `notarytool` Keychain profile. Keep credentials outside the repository. Tag `0.1.0` already exists, so choose a new version.
+Install the [development toolchain](README.md), import the Developer ID Application certificate with its private key into Keychain, and configure a `notarytool` Keychain profile. Keep credentials outside the repository. Choose a version that has not been used on [GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases).
 
 ```sh
 export REELTEXT_SIGNING_IDENTITY='Developer ID Application: NAME (TEAMID)'
