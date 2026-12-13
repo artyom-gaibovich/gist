@@ -12,9 +12,9 @@ ReelText is a macOS app for turning local audio and video, microphone recordings
 
 ## Install on macOS
 
-**[Downloads on GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases/latest)** · Apple Silicon, macOS 15 or later
+**[Download the macOS DMG](https://github.com/artyom-gaibovich/reeltext/releases/download/0.3.0-preview.1/ReelText-0.1.0-arm64-local.dmg)** · Apple Silicon, macOS 15 or later
 
-The current release provides source archives. The signed, notarized installer is pending. Once the arm64 DMG and its SHA-256 file appear under **Assets**, download both and check them with `shasum -a 256 -c ReelText-<version>-arm64.dmg.sha256`. Open the DMG and drag **ReelText** into **Applications**. Eject the image and open ReelText from Finder.
+Open the DMG and drag **ReelText** into **Applications**. Eject the image and open ReelText from Finder. This preview uses an ad hoc signature and has no Apple notarization ticket, so Gatekeeper may block it on another Mac. The checksum is available on the [GitHub preview release page](https://github.com/artyom-gaibovich/reeltext/releases/tag/0.3.0-preview.1).
 
 On first launch, choose and install a Whisper model in the app. **Whisper small** is the multilingual default, uses automatic language detection, and requires a one-time 488 MB download. Allow microphone access if you plan to record. Whisper, FFmpeg, ffprobe, yt-dlp with EJS, and Deno are bundled. Users need no development tools or external runtime installations.
 
