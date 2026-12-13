@@ -6,44 +6,39 @@
 [![Rust](https://img.shields.io/badge/Rust-stable-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-local_storage-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Whisper](https://img.shields.io/badge/Whisper.cpp-local_speech-7C3AED)](https://github.com/ggerganov/whisper.cpp)
+[![OpenSpec](https://img.shields.io/badge/OpenSpec-specifications-6D28D9)](https://openspec.dev/)
 
+ReelText is a macOS app for turning local audio and video, microphone recordings, and YouTube videos into transcripts. It organizes transcripts by course and tag and can generate notes using a provider and prompt you choose.
 
-## Установка на Mac
+## Install on macOS
 
-Нужны Apple Silicon и macOS 15 или новее. Текущий DMG предназначен для локального тестирования на Mac сборки. Подпись ad hoc, без Developer ID и нотариализации. Публичный установщик этой сборки на GitHub не опубликован.
+ReelText supports Apple Silicon and macOS 15 or later. The signed, notarized public installer is pending. When it is available on [GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases), download the arm64 DMG and its SHA-256 file, verify the checksum with `shasum -a 256 -c ReelText-<version>-arm64.dmg.sha256`, then open the DMG and drag **ReelText** into **Applications**. Eject the image and open ReelText from Finder.
 
-1. Откройте `ReelText-0.1.0-arm64-local.dmg` в Finder. На машине сборки образ лежит в `apps/desktop/src-tauri/target/release/bundle/dmg/`.
-2. Перетащите **ReelText** в **Applications**. Для установки только себе можно вместо этого дважды нажать **Install.command** в образе. Откроется окно Терминала, вводить команды не нужно. Скрипт проверяет подпись и копирует приложение в `~/Applications`, если там ещё нет ReelText. Выберите один способ установки.
-3. Извлеките образ. Откройте установленный ReelText из Finder. Если macOS блокирует запуск, не отключайте защиту. Для передачи на другой Mac нужна проверенная сборка с Developer ID.
-4. В «Новая транскрипция» оставьте **Whisper small** и нажмите **Скачать модель** (488 МБ). После сообщения «Работает офлайн» выберите файл или микрофон, укажите курс и теги. Для микрофона разрешите запись в macOS. Язык определяется автоматически.
+On first launch, choose and install a Whisper model in the app. **Whisper small** is the multilingual default, uses automatic language detection, and requires a one-time 488 MB download. Allow microphone access if you plan to record. Whisper, FFmpeg, ffprobe, yt-dlp with EJS, and Deno are bundled. Users need no development tools or external runtime installations.
 
-Whisper, FFmpeg, ffprobe, yt-dlp с EJS и Deno входят в приложение. Сеть нужна для установки моделей через интерфейс, получения видео и выбранных облачных функций. Для локальной расшифровки ключ API не нужен. Если хотите отправить текст, проверьте провайдера и модель перед созданием заметки.
+## Data and privacy
 
-Перед обновлением завершите ReelText через ⌘Q и сохраните копию `~/Library/Application Support/com.reeltext.desktop/`. Замените приложение через Finder. [Первый запуск, настройка провайдера и сборка DMG](docs/desktop/README.md).
+ReelText stores transcripts, its processing queue, templates, and note snapshots in local SQLite. Provider keys live in macOS Keychain. Local recognition works offline once a model is installed. Network access is needed for model downloads, YouTube retrieval, and the cloud functions you choose. ReelText sends transcript text and prompt instructions only when you explicitly request a cloud note or enable note generation for an intake job. An interrupted provider request requires an explicit retry.
 
-## Project overview
-
-An English, source-based OpenSpec baseline for one product spanning two [pinned repositories](docs/reverse-engineering/progress.md). The [macOS client](apps/desktop/) is in development and uses local Whisper recognition, SQLite storage and FFmpeg media conversion. See the [desktop guide](docs/desktop/README.md) for setup and current scope. Requirements describe current behavior, including incompatible paths. They are not a change proposal.
-
-| Capability | Scope |
-|---|---|
-| [Transcriptions](openspec/specs/transcriptions/spec.md) | Course library, local media, microphone and YouTube intake, stored speech, prompt preparation and shared temporary retention |
-| [YouTube audio](openspec/specs/youtube-audio/spec.md) | Video or playlist to MP3, browser transfer or server save |
-| [YouTube video](openspec/specs/youtube-video/spec.md) | Single video, quality preference and browser transfer |
-
-Start with the [journeys](docs/reverse-engineering/capability-map.md) and [system overview](docs/reverse-engineering/system-overview.md). Use the [API matrix](docs/reverse-engineering/api-contract-matrix.md) and [evidence index](docs/reverse-engineering/traceability.md) to check a requirement. [Inconsistencies](docs/reverse-engineering/inconsistencies.md) distinguish contract conflicts from [gaps and runtime unknowns](docs/reverse-engineering/gaps.md).
-
-Validation command from this directory is `openspec validate --all --strict`. The browser baseline was reviewed statically.
+Before replacing the app, quit it and back up `~/Library/Application Support/com.reeltext.desktop/`.
 
 ## Built with
 
 | Area | Technologies |
-|---|---|
-| Desktop shell | [Tauri 2](https://tauri.app/) · [Rust](https://www.rust-lang.org/) |
-| Interface | [React 19](https://react.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Vite](https://vite.dev/) |
-| Local processing | [whisper.cpp](https://github.com/ggerganov/whisper.cpp) · [FFmpeg](https://ffmpeg.org/) · [SQLite](https://www.sqlite.org/) |
-| Product specification | [OpenSpec](https://openspec.dev/) |
+| --- | --- |
+| Desktop | [Tauri 2](https://tauri.app/), Rust, macOS Keychain |
+| Interface | React 19, TypeScript, Vite, Bun |
+| Local processing | [whisper.cpp](https://github.com/ggml-org/whisper.cpp), FFmpeg, yt-dlp, Deno |
+| Storage | SQLite, schema v4 |
+| Specifications | [OpenSpec](https://openspec.dev/) |
 
-## Project skills
+## Development
 
-[OpenSpec](https://openspec.dev/) keeps the product requirements and implementation tasks together. The repository also includes workflows for [commits](.agents/skills/git-commit/SKILL.md), [release notes](.agents/skills/release-notes/SKILL.md) and [releases](.agents/skills/release/SKILL.md).
+- [Repository map for agents](AGENTS.md)
+- [Desktop development guide and prototype](docs/desktop/README.md)
+- [Stage 6 verification results](docs/desktop/stage-6.md)
+- [Signed macOS distribution and clean Mac acceptance](docs/desktop/release.md)
+- [Completed transcription notes change](openspec/changes/add-transcription-notes/)
+- [Browser baseline and pinned upstream evidence](docs/reverse-engineering/progress.md)
+
+Validate the specifications with `openspec validate --all --strict` from the repository root.
