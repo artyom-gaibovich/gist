@@ -1,5 +1,15 @@
+mod cloud;
+mod notes;
+mod prompts;
+mod queue;
+use queue::{enqueue, jobs, retry_job};
+mod youtube;
+use youtube::download_video;
+mod microphone;
+use microphone::{start_recording, stop_recording};
 mod media;
 mod model;
+mod providers;
 mod store;
 
 use model::Model;
@@ -50,33 +60,11 @@ async fn pick_files() -> Result<Vec<PathBuf>, String> {
 
 #[tauri::command]
 fn check_files(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
-    media::validate(&paths)?;
+    // A bad entry in a batch must not prevent the other jobs from running.
+    if paths.len() == 1 {
+        media::validate(&paths)?;
+    }
     Ok(paths)
-}
-
-#[tauri::command]
-async fn transcribe(
-    app: tauri::AppHandle,
-    data: tauri::State<'_, Data>,
-    path: PathBuf,
-    course: String,
-    tags: Vec<String>,
-    model: Model,
-    progress: Channel<&'static str>,
-) -> Result<String, String> {
-    let pipeline = media::Pipeline {
-        data: data.0.clone(),
-        helpers: app
-            .path()
-            .resource_dir()
-            .map_err(|_| "Переустановите приложение.")?
-            .join("helpers"),
-        model,
-        progress,
-    };
-    tauri::async_runtime::spawn_blocking(move || pipeline.process(path, course, tags))
-        .await
-        .map_err(|_| "Обработка прервалась. Попробуйте ещё раз.")?
 }
 
 #[tauri::command]
@@ -98,15 +86,31 @@ pub fn run() {
         .setup(|app| {
             let path = app.path().app_data_dir()?;
             std::fs::create_dir_all(&path)?;
+            queue::start(app, &path)?;
             app.manage(Data(path));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            notes::create_note,
+            notes::retry_note,
+            notes::notes,
+            prompts::prompts,
+            prompts::change_prompt,
+            cloud::check_connection,
+            cloud::test_model,
+            providers::profile,
+            providers::save_profile,
+            providers::remove_key,
+            start_recording,
+            stop_recording,
             model_status,
             install_model,
+            download_video,
             pick_files,
             check_files,
-            transcribe,
+            enqueue,
+            jobs,
+            retry_job,
             library,
             transcript
         ])

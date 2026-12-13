@@ -1,3 +1,4 @@
+use crate::{media::Source, model::Model};
 use rusqlite::{Connection, Result, params};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -29,7 +30,8 @@ pub fn open(path: &Path) -> Result<Connection> {
     let mut db = Connection::open(path)?;
     db.execute_batch("PRAGMA foreign_keys=ON")?;
     let tx = db.transaction()?;
-    match tx.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))? {
+    let version = tx.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))?;
+    match version {
         0 => tx.execute_batch(
             "CREATE TABLE jobs (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, course TEXT NOT NULL, tags TEXT NOT NULL,
@@ -48,44 +50,257 @@ pub fn open(path: &Path) -> Result<Connection> {
             ) STRICT;
             PRAGMA user_version=1;",
         )?,
-        1 => (),
+        1..=4 => (),
         _ => return Err(rusqlite::Error::InvalidQuery),
     }
+    if version < 2 {
+        tx.execute_batch(
+            "ALTER TABLE jobs ADD COLUMN source TEXT;
+            ALTER TABLE jobs ADD COLUMN model TEXT NOT NULL DEFAULT 'small';
+            ALTER TABLE jobs ADD COLUMN attempt INTEGER NOT NULL DEFAULT 1;
+            CREATE INDEX jobs_status ON jobs(status);
+            PRAGMA user_version=2;",
+        )?;
+    }
+    if version < 3 {
+        tx.execute_batch(
+            "CREATE TABLE providers (
+                name TEXT PRIMARY KEY, model TEXT NOT NULL CHECK(length(trim(model)) > 0)
+            ) STRICT;
+            INSERT INTO providers VALUES ('AITUNNEL','deepseek-v4-pro'),
+                ('OpenAI','gpt-4.1-mini'), ('Anthropic','claude-sonnet-4-5');
+            CREATE TABLE preferences (
+                id INTEGER PRIMARY KEY CHECK(id=1), provider TEXT NOT NULL REFERENCES providers(name)
+            ) STRICT;
+            INSERT INTO preferences VALUES (1,'AITUNNEL');
+            PRAGMA user_version=3;",
+        )?;
+    }
+    if version < 4 {
+        tx.execute_batch(
+            "CREATE TABLE prompts (
+                id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL CHECK(length(trim(name))>0),
+                body TEXT NOT NULL CHECK(length(trim(body))>0)
+            ) STRICT;
+            INSERT INTO prompts VALUES
+                ('summary','Краткое содержание','Кратко изложи суть записи, ключевые выводы и примеры. Используй только сведения из транскрипции.'),
+                ('lecture','Конспект лекции','Разбей материал на темы. Объясни ключевые понятия и приведи примеры из записи.'),
+                ('actions','План действий','Выдели практические шаги и опиши, как проверить результат каждого шага.');
+            CREATE TABLE default_prompt (
+                id INTEGER PRIMARY KEY CHECK(id=1), prompt TEXT NOT NULL REFERENCES prompts(id)
+            ) STRICT;
+            INSERT INTO default_prompt VALUES (1,'summary');
+            PRAGMA user_version=4;",
+        )?;
+    }
+    // Additive extension for existing v4 libraries. A pending request has no output.
+    tx.execute_batch(
+        "CREATE TABLE IF NOT EXISTS notes (
+        job TEXT PRIMARY KEY REFERENCES jobs(id),
+        record TEXT REFERENCES records(id) ON DELETE SET NULL,
+        standalone INTEGER NOT NULL,
+        snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),
+        body TEXT CHECK(length(trim(body))>0),
+        created INTEGER
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS notes_record ON notes(record);",
+    )?;
     tx.commit()?;
     Ok(db)
 }
 
-pub fn start(db: &Connection, name: &str, course: &str, tags: &[String]) -> Result<String> {
-    let id = Uuid::new_v4().to_string();
-    db.execute(
-        "INSERT INTO jobs(id,name,course,tags,stage,status)
-                VALUES (?1,?2,?3,?4,'prepare','running')",
-        params![id, name, course, serde_json::json!(tags).to_string()],
-    )?;
-    Ok(id)
+#[derive(Serialize)]
+pub struct Job {
+    id: String,
+    name: String,
+    course: String,
+    tags: Vec<String>,
+    model: String,
+    stage: String,
+    status: String,
+    error: Option<String>,
+    kind: String,
+    missing: bool,
+    record: Option<String>,
+    destination: Option<String>,
+    standalone: bool,
+    attempt: i64,
+    created: i64,
 }
 
-pub fn recognizing(db: &Connection, id: &str) -> Result<()> {
-    db.execute(
-        "UPDATE jobs SET stage='recognize' WHERE id=?1 AND status='running'",
-        [id],
-    )?;
-    Ok(())
+pub struct Work {
+    pub id: String,
+    pub source: Source,
+    pub model: Model,
+    pub attempt: i64,
 }
 
-pub fn fail(db: &Connection, id: &str, error: &str) -> Result<()> {
-    db.execute(
-        "UPDATE jobs SET status='failed', error=?2 WHERE id=?1 AND status='running'",
-        [id, error],
-    )?;
-    Ok(())
+fn encode<T: Serialize>(value: &T) -> Result<String> {
+    serde_json::to_string(value).map_err(|_| rusqlite::Error::InvalidQuery)
 }
 
-pub fn complete(db: &mut Connection, id: &str, language: &str, speech: &[Segment]) -> Result<()> {
+fn decode<T: serde::de::DeserializeOwned>(s: String) -> Result<T> {
+    serde_json::from_str(&s).map_err(|_| rusqlite::Error::InvalidQuery)
+}
+
+pub fn jobs(db: &Connection) -> Result<Vec<Job>> {
+    db.prepare(
+        "SELECT j.id,name,course,tags,model,stage,status,error,source,attempt,j.created,r.id,
+          json_extract(snapshot,'$.provider') || ' · ' || json_extract(snapshot,'$.model'),
+          coalesce(n.standalone,0)
+        FROM jobs j LEFT JOIN notes n ON n.job=j.id
+        LEFT JOIN records r ON r.id=CASE WHEN n.job IS NULL THEN j.id ELSE n.record END
+        ORDER BY j.rowid DESC",
+    )?
+    .query_map([], |r| {
+        let source: Option<Source> = r.get::<_, Option<String>>(8)?.map(decode).transpose()?;
+        let (kind, missing) = match source {
+            Some(Source::Youtube(_)) => ("youtube", false),
+            Some(Source::Mic(path)) => ("mic", !path.is_file()),
+            Some(Source::File(path)) => ("file", !path.is_file()),
+            None => ("file", true),
+        };
+        Ok(Job {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            course: r.get(2)?,
+            tags: decode(r.get(3)?).unwrap_or_default(),
+            model: r.get(4)?,
+            stage: r.get(5)?,
+            status: r.get(6)?,
+            error: r.get(7)?,
+            kind: kind.into(),
+            missing,
+            attempt: r.get(9)?,
+            created: r.get(10)?,
+            record: r.get(11)?,
+            destination: r.get(12)?,
+            standalone: r.get(13)?,
+        })
+    })?
+    .collect()
+}
+
+fn first_step(source: &Source) -> &'static str {
+    if matches!(source, Source::Youtube(_)) {
+        "retrieve"
+    } else {
+        "prepare"
+    }
+}
+
+pub fn enqueue(
+    db: &mut Connection,
+    sources: &[Source],
+    course: &str,
+    tags: &[String],
+    model: Model,
+    note: Option<&crate::notes::Snapshot>,
+) -> Result<()> {
     let tx = db.transaction()?;
-    if speech.is_empty() || tx.execute(
-        "UPDATE jobs SET status='complete' WHERE id=?1 AND stage='recognize' AND status='running'", [id]
-    )? != 1 {
+    for source in sources {
+        let id = Uuid::new_v4().to_string();
+        tx.execute(
+            "INSERT INTO jobs(id,name,course,tags,stage,status,source,model)
+            VALUES (?1,CASE WHEN json_type(?6,'$.mic') IS NOT NULL
+              THEN ?2 || strftime(' · %d.%m.%Y %H:%M:%S','now','localtime') ELSE ?2 END,
+              ?3,?4,?5,'queued',?6,json_extract(?7,'$'))",
+            params![
+                id,
+                source.name(),
+                course,
+                encode(&tags)?,
+                first_step(source),
+                encode(source)?,
+                encode(&model)?
+            ],
+        )?;
+        if let Some(snapshot) = note {
+            snapshot.save(&tx, &id, None)?;
+        }
+    }
+    tx.commit()
+}
+
+pub fn recover(db: &Connection) -> Result<()> {
+    db.execute(
+        "UPDATE jobs SET status='interrupted',error='Обработка прервалась. Повторите задание.'
+        WHERE status='running'",
+        [],
+    )?;
+    Ok(())
+}
+
+pub fn claim(db: &Connection) -> Result<Option<Work>> {
+    use rusqlite::OptionalExtension;
+    db.query_row(
+        "UPDATE jobs SET status='running' WHERE rowid=(
+        SELECT rowid FROM jobs WHERE status='queued' AND stage!='generate' ORDER BY rowid LIMIT 1)
+        RETURNING id,source,json_quote(model),attempt",
+        [],
+        |row| {
+            Ok(Work {
+                id: row.get(0)?,
+                source: decode(row.get(1)?)?,
+                model: decode(row.get(2)?)?,
+                attempt: row.get(3)?,
+            })
+        },
+    )
+    .optional()
+}
+
+pub fn retry(
+    db: &Connection,
+    id: &str,
+    attempt: i64,
+    source: Option<&Source>,
+    model: Model,
+) -> Result<bool> {
+    let encoded = source.map(encode).transpose()?;
+    Ok(db.execute("UPDATE jobs SET status='queued',error=NULL,attempt=attempt+1,
+        name=coalesce(?4,name),source=coalesce(?3,source),model=json_extract(?5,'$'),
+        stage=CASE WHEN json_type(coalesce(?3,source),'$.youtube') IS NULL THEN 'prepare' ELSE 'retrieve' END
+        WHERE id=?1 AND attempt=?2 AND stage!='generate' AND status IN ('failed','interrupted') AND coalesce(?3,source) IS NOT NULL",
+        params![id,attempt,encoded,source.map(Source::name),encode(&model)?])?==1)
+}
+
+pub fn stage(db: &Connection, work: &Work, step: &str, name: Option<&str>) -> Result<()> {
+    if db.execute(
+        "UPDATE jobs SET stage=?3,name=coalesce(?4,name)
+        WHERE id=?1 AND attempt=?2 AND status='running'",
+        params![work.id, work.attempt, step, name],
+    )? != 1
+    {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
+    Ok(())
+}
+
+pub fn fail(db: &Connection, work: &Work, error: &str) -> Result<()> {
+    db.execute(
+        "UPDATE jobs SET status='failed',error=?3 WHERE id=?1 AND attempt=?2 AND status='running'",
+        params![work.id, work.attempt, error],
+    )?;
+    Ok(())
+}
+
+pub fn complete(
+    db: &mut Connection,
+    work: &Work,
+    language: &str,
+    speech: &[Segment],
+) -> Result<()> {
+    let id = &work.id;
+    let tx = db.transaction()?;
+    if speech.is_empty()
+        || tx.execute(
+            "UPDATE jobs SET status='complete',
+            source=CASE WHEN json_type(source,'$.youtube') IS NOT NULL THEN source ELSE NULL END
+         WHERE id=?1 AND attempt=?2 AND stage='recognize' AND status='running'",
+            params![id, work.attempt],
+        )? != 1
+    {
         return Err(rusqlite::Error::InvalidQuery);
     }
     tx.execute(
@@ -104,6 +319,12 @@ pub fn complete(db: &mut Connection, id: &str, language: &str, speech: &[Segment
             params![id, position, from, to, text],
         )?;
         previous = to;
+    }
+    if tx.execute("UPDATE notes SET record=?1 WHERE job=?1", [id])? == 1 {
+        tx.execute(
+            "UPDATE jobs SET status='queued',stage='generate' WHERE id=?1",
+            [id],
+        )?;
     }
     tx.commit()
 }
@@ -156,9 +377,73 @@ mod tests {
     use super::*;
 
     #[test]
+    fn upgrade_v2_preserves_transcript_and_pending_queue() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.sqlite");
+        let mut db = open(&path)?;
+        // Recreate the stage 3 schema on an isolated database.
+        db.execute_batch(
+            "DROP TABLE default_prompt;
+             DROP TABLE prompts;
+             DROP TABLE preferences;
+             DROP TABLE providers;
+             PRAGMA user_version=2;",
+        )?;
+        enqueue(
+            &mut db,
+            &[
+                Source::File("first.wav".into()),
+                Source::File("next.wav".into()),
+            ],
+            "QA",
+            &["tag".into()],
+            Model::Medium,
+            None,
+        )?;
+        let work = claim(&db)?.unwrap();
+        stage(&db, &work, "recognize", None)?;
+        complete(
+            &mut db,
+            &work,
+            "en",
+            &[Segment {
+                offsets: Offsets { from: 0, to: 500 },
+                text: "Hello".into(),
+            }],
+        )?;
+        drop(db);
+
+        let db = open(&path)?;
+        assert_eq!(transcript(&db, &work.id)?, "Hello");
+        assert_eq!(library(&db)?[0].course, "QA");
+        let next = claim(&db)?.unwrap();
+        assert!(matches!(next.model, Model::Medium));
+        assert_ne!(next.id, work.id);
+        assert_eq!(
+            db.query_row("SELECT prompt FROM default_prompt", [], |r| r
+                .get::<_, String>(0))?,
+            "summary"
+        );
+        assert_eq!(
+            db.query_row("SELECT provider FROM preferences", [], |r| r
+                .get::<_, String>(0))?,
+            "AITUNNEL"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn unreadable_or_incomplete_rows_never_return_partial_text() -> Result<()> {
-        let db = open(Path::new(":memory:"))?;
-        let id = start(&db, "test.wav", "TEST", &[])?;
+        let mut db = open(Path::new(":memory:"))?;
+        enqueue(
+            &mut db,
+            &[Source::File("test.wav".into())],
+            "TEST",
+            &[],
+            Model::Small,
+            None,
+        )?;
+        let id = claim(&db)?.unwrap().id;
         db.execute("INSERT INTO records(id,language) VALUES (?1,'en')", [&id])?;
         assert!(transcript(&db, &id)?.is_empty());
         db.execute("INSERT INTO segments VALUES (?1,1,100,200,'second')", [&id])?;
@@ -175,8 +460,17 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("library.sqlite");
         let mut db = open(&path)?;
-        let id = start(&db, "речь.wav", "ИТ", &["тег".into()])?;
-        recognizing(&db, &id)?;
+        enqueue(
+            &mut db,
+            &[Source::File("речь.wav".into())],
+            "ИТ",
+            &["тег".into()],
+            Model::Small,
+            None,
+        )?;
+        let work = claim(&db)?.unwrap();
+        let id = work.id.clone();
+        stage(&db, &work, "recognize", None)?;
         let mut segments = [
             Segment {
                 offsets: Offsets { from: 0, to: 10 },
@@ -187,7 +481,7 @@ mod tests {
                 text: " два ".into(),
             },
         ];
-        assert!(complete(&mut db, &id, "ru", &segments).is_err());
+        assert!(complete(&mut db, &work, "ru", &segments).is_err());
         assert!(library(&db)?.is_empty());
         assert_eq!(transcript(&db, &id)?, "");
         assert_eq!(
@@ -195,8 +489,8 @@ mod tests {
             "running"
         );
         segments[1].offsets.to = 20;
-        complete(&mut db, &id, "ru", &segments)?;
-        assert!(complete(&mut db, &id, "ru", &segments).is_err());
+        complete(&mut db, &work, "ru", &segments)?;
+        assert!(complete(&mut db, &work, "ru", &segments).is_err());
         drop(db);
         let db = open(&path)?;
         let rows = library(&db)?;
@@ -208,8 +502,56 @@ mod tests {
             db.query_row("SELECT status FROM jobs", [], |row| row.get::<_, String>(0))?,
             "complete"
         );
-        db.execute_batch("PRAGMA user_version=2")?;
+        db.execute_batch("PRAGMA user_version=999")?;
         assert!(open(&path).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn interrupted_batch_rejects_stale_results_and_duplicate_retry() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.sqlite");
+        let mut db = open(&path)?;
+        let inputs = [
+            Source::File("missing.m4a".into()),
+            Source::Youtube("https://youtu.be/jNQXAC9IVRw".into()),
+        ];
+        enqueue(&mut db, &inputs, "ИТ", &["тег".into()], Model::Small, None)?;
+        let first = claim(&db)?.unwrap();
+        stage(&db, &first, "recognize", None)?;
+        drop(db);
+        let mut db = open(&path)?;
+        recover(&db)?;
+        let rows = jobs(&db)?;
+        assert_eq!(rows.len(), 2);
+        assert!(rows[1].missing);
+        assert_eq!(rows[1].status, "interrupted");
+        assert_eq!(rows[0].status, "queued");
+        let second = claim(&db)?.unwrap();
+        assert_ne!(first.id, second.id);
+        fail(&db, &second, "network")?;
+        assert!(retry(
+            &db,
+            &first.id,
+            1,
+            Some(&Source::File("new.m4a".into())),
+            Model::Medium
+        )?);
+        assert!(!retry(&db, &first.id, 1, None, Model::Small)?);
+        let next = claim(&db)?.unwrap();
+        assert!(matches!(next.model, Model::Medium));
+        stage(&db, &next, "recognize", None)?;
+        let speech = [Segment {
+            offsets: Offsets { from: 0, to: 10 },
+            text: "Привет".into(),
+        }];
+        assert!(complete(&mut db, &first, "ru", &speech).is_err());
+        fail(&db, &first, "stale")?;
+        complete(&mut db, &next, "ru", &speech)?;
+        assert_eq!(transcript(&db, &first.id)?, "Привет");
+        assert!(!retry(&db, &next.id, 2, None, Model::Small)?);
+        assert!(retry(&db, &second.id, 1, None, Model::Small)?);
+        assert_eq!(jobs(&db)?[0].stage, "retrieve");
         Ok(())
     }
 }

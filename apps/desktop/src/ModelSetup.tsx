@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import { useEffect, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
@@ -55,16 +56,16 @@ export function ModelSetup({ onReady, busy }: {
   }
 
   return <div className="model">
-    <select aria-label="Модель распознавания" value={model}
-      disabled={busy || progress !== undefined} onChange={event => {
+    <Picker label="Модель распознавания" title={"Whisper " + models[model]}
+      options={Object.values(models)} selected={[models[model]]}
+      disabled={busy || progress !== undefined} choose={label => {
+        const next = (Object.keys(models) as Model[]).find(key => models[key] === label);
+        if (!next || next === model) return;
         onReady(undefined);
         setError("");
         setStatus("checking");
-        setModel(event.target.value as Model);
-      }}>
-      {Object.entries(models).map(([id, label]) =>
-        <option key={id} value={id}>Whisper {label}</option>)}
-    </select>
+        setModel(next);
+      }} />
     <div role="status">
       {status === "checking" ? "Проверяем модель…" :
        status === "ready" ? "Работает офлайн · Язык определяется автоматически" :

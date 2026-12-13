@@ -1,7 +1,4 @@
-use crate::{
-    model::Model,
-    store::{self, Segment},
-};
+use crate::store::{self, Segment};
 use serde::Deserialize;
 use std::{
     fs::File,
@@ -9,7 +6,32 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
-use tauri::ipc::Channel;
+
+use crate::youtube;
+
+#[derive(Deserialize, serde::Serialize, Clone)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    File(PathBuf),
+    Mic(PathBuf),
+    Youtube(String),
+}
+
+impl Source {
+    pub fn name(&self) -> String {
+        match self {
+            Self::File(path) => path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned(),
+            Self::Mic(_) => "Запись с микрофона".into(),
+            Self::Youtube(url) => {
+                format!("YouTube · {}", url.rsplit('=').next().unwrap_or_default())
+            }
+        }
+    }
+}
 
 pub const EXTENSIONS: &[&str] = &["mp4", "m4a", "mp3", "mov", "ogg", "wav"];
 const LIMIT: u64 = 20 * 1024 * 1024 * 1024;
@@ -29,38 +51,38 @@ struct Detection {
     language: String,
 }
 
-pub fn validate(paths: &[PathBuf]) -> Result<(), String> {
-    let mut invalid = Vec::new();
-    let mut large = Vec::new();
-    for path in paths {
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let meta = path
-            .metadata()
-            .map_err(|_| format!("Выберите файл «{name}» заново."))?;
-        let ext = path.extension().unwrap_or_default().to_ascii_lowercase();
-        if meta.len() > LIMIT {
-            large.push(name.into_owned());
-        } else if !path.is_absolute()
-            || !meta.is_file()
-            || meta.len() == 0
-            || !EXTENSIONS.iter().any(|e| ext == *e)
-        {
-            invalid.push(name.into_owned());
-        }
+fn validate_one(path: &Path) -> Result<(), &'static str> {
+    let meta = path
+        .metadata()
+        .map_err(|_| "Файл недоступен. Выберите его заново.")?;
+    if meta.len() > LIMIT {
+        return Err("Размер превышает 20 ГиБ. Выберите файл поменьше.");
     }
-    if !large.is_empty() {
-        return Err(format!(
-            "Размер превышает 20 ГиБ. Выберите файлы поменьше вместо {}",
-            large.join(", ")
-        ));
-    }
-    if !invalid.is_empty() {
-        return Err(format!(
-            "Файл пуст или формат не поддерживается — {}",
-            invalid.join(", ")
-        ));
+    let ext = path.extension().unwrap_or_default().to_ascii_lowercase();
+    if !path.is_absolute()
+        || !meta.is_file()
+        || meta.len() == 0
+        || !EXTENSIONS.iter().any(|e| ext == *e)
+    {
+        return Err("Файл пуст или формат не поддерживается.");
     }
     Ok(())
+}
+
+pub fn validate(paths: &[PathBuf]) -> Result<(), String> {
+    let errors = paths
+        .iter()
+        .filter_map(|path| {
+            let message = validate_one(path).err()?;
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            Some(format!("{name} — {message}"))
+        })
+        .collect::<Vec<_>>();
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n"))
+    }
 }
 
 fn run(mut command: Command) -> bool {
@@ -92,52 +114,53 @@ fn has_audio(wav: &Path) -> std::io::Result<bool> {
 pub struct Pipeline {
     pub data: PathBuf,
     pub helpers: PathBuf,
-    pub model: Model,
-    pub progress: Channel<&'static str>,
 }
 
 impl Pipeline {
     pub fn process(
         &self,
-        path: PathBuf,
-        course: String,
-        tags: Vec<String>,
-    ) -> Result<String, String> {
-        validate(std::slice::from_ref(&path))?;
-        let course = course.trim();
-        let tags: Vec<_> = tags
-            .iter()
-            .map(|t| t.trim().to_owned())
-            .filter(|s| !s.is_empty())
-            .collect();
-        if course.is_empty() || tags.is_empty() {
-            return Err("Укажите курс и хотя бы один тег.".into());
-        }
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let mut db = store::open(&self.data.join("library.sqlite")).map_err(|_| STORAGE)?;
-        let id = store::start(&db, &name, course, &tags).map_err(|_| STORAGE)?;
-        let result = self.recognize(&db, &id, &path).and_then(|output| {
-            let _ = self.progress.send("Сохраняем текст");
-            store::complete(&mut db, &id, &output.result.language, &output.transcription)
+        db: &mut rusqlite::Connection,
+        work: &store::Work,
+        notify: impl Fn(),
+    ) -> rusqlite::Result<()> {
+        let result = self.recognize(db, work, notify).and_then(|output| {
+            store::complete(db, work, &output.result.language, &output.transcription)
                 .map_err(|_| STORAGE)
         });
         if let Err(message) = result {
-            store::fail(&db, &id, message).map_err(|_| STORAGE)?;
-            return Err(message.into());
+            store::fail(db, work, message)?;
         }
-        Ok(id)
+        if let Source::Mic(path) = &work.source {
+            if path.parent() == Some(self.data.join("recordings").as_path()) {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+        Ok(())
     }
 
     fn recognize(
         &self,
         db: &rusqlite::Connection,
-        id: &str,
-        path: &Path,
+        work: &store::Work,
+        notify: impl Fn(),
     ) -> Result<Output, &'static str> {
-        let scratch = tempfile::Builder::new()
-            .prefix("reeltext-")
-            .tempdir()
-            .map_err(|_| STORAGE)?;
+        let scratch = tempfile::tempdir_in(self.data.join("scratch")).map_err(|_| STORAGE)?;
+        let path = match &work.source {
+            Source::Youtube(url) => {
+                let (title, path) =
+                    youtube::fetch(&self.helpers, scratch.path(), url, youtube::Format::Speech)?;
+                store::stage(db, work, "prepare", Some(&title)).map_err(|_| STORAGE)?;
+                notify();
+                path
+            }
+            Source::File(path) | Source::Mic(path) => {
+                validate_one(path).map_err(|message| match &work.source {
+                    Source::Mic(_) => "Запишите речь заново.",
+                    _ => message,
+                })?;
+                path.clone()
+            }
+        };
         let wav = scratch.path().join("audio.wav");
         let mut ffmpeg = Command::new(self.helpers.join("ffmpeg"));
         ffmpeg
@@ -149,7 +172,7 @@ impl Pipeline {
                 "-protocol_whitelist",
                 "file",
                 "-format_whitelist",
-                "mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
+                "mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav,matroska,webm",
                 "-i",
             ])
             .arg(path)
@@ -167,19 +190,19 @@ impl Pipeline {
         if !run(ffmpeg) {
             return Err(CONVERT);
         }
-        store::recognizing(db, id).map_err(|_| STORAGE)?;
-        let _ = self.progress.send("Распознаём речь");
+        store::stage(db, work, "recognize", None).map_err(|_| STORAGE)?;
+        notify();
         if !has_audio(&wav).map_err(|_| CONVERT)? {
             return Err(EMPTY);
         }
-        if self.model.status(&self.data) != "ready" {
+        if work.model.status(&self.data) != "ready" {
             return Err("Проверьте выбранную модель и скачайте её заново.");
         }
         let mut whisper = Command::new(self.helpers.join("whisper-cli"));
         whisper
             .current_dir(scratch.path())
             .arg("-m")
-            .arg(self.data.join(self.model.file()))
+            .arg(self.data.join(work.model.file()))
             .args(["-f", "audio.wav", "-l", "auto", "-oj", "-of", "speech"]);
         if !run(whisper) {
             return Err(RECOGNIZE);

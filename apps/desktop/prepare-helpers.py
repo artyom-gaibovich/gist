@@ -41,3 +41,13 @@ def stage(source):
 stage(whisper)
 stage(Path(shutil.which("ffmpeg")))
 
+stage(Path(shutil.which("ffprobe")))
+stage(Path(shutil.which("deno")))
+
+# Use the self-contained macOS executable (including Python and EJS).
+# Preserve its embedded PyInstaller archive and signature.
+downloader = Path(os.environ.get("YT_DLP", shutil.which("yt-dlp") or "yt-dlp"))
+subprocess.run(["lipo", downloader, "-verify_arch", "arm64"], check=True)
+subprocess.run(["codesign", "--verify", downloader], check=True)
+shutil.copyfile(downloader, root / "yt-dlp")
+(root / "yt-dlp").chmod(0o755)

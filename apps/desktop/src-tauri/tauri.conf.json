@@ -25,6 +25,7 @@
   },
   "bundle": {
     "active": true,
+    "macOS": { "minimumSystemVersion": "15.0", "entitlements": "Entitlements.plist" },
     "resources": ["helpers/*"],
     "targets": [
       "app",

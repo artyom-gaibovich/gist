@@ -22,6 +22,7 @@ async function check(browser) {
     if (url.pathname === "/api/transcription/t05") {
       queries.push(url.searchParams.get("textOnly"));
       if (++records === 1) return route.fulfill({ status: 503 });
+      if (content === undefined) return route.fulfill({ status: 404, json: {} });
       return route.fulfill({ json: { id: "t05", fileName: "Lecture.wav", content } });
     }
     if (url.pathname === "/api/transcription" && req.method() === "POST") {
@@ -82,8 +83,17 @@ async function check(browser) {
     await page.getByText("Текст недоступен").waitFor();
     assert(await copy.isDisabled());
   }
+  content = undefined;
+  const before = records;
+  const missing = page.waitForResponse(r => r.url().includes("/api/transcription/t05")
+    && r.status() === 404 && records === before + 2);
+  await page.goto("https://reeltext.test/transcription/t05");
+  await missing;
+  await button("Получить промпт").waitFor();
+  assert.equal(await copy.count(), 0);
+  assert.equal(await page.getByText(/запись не найдена|транскрипция не найдена/i).count(), 0);
   assert(queries.every(value => value === "true"));
-  console.log("T05 passed: projection, raw segments, retries, prompt, copy, denial, unusable records");
+  console.log("T05 passed: projection, raw segments, retries, prompt, copy, denial, unusable records, 404");
 }
 
 (async () => {

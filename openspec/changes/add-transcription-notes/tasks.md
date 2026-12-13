@@ -17,28 +17,28 @@
 
 ## 3. Workspace and input sources
 
-- [ ] 3.1 Build the inline desktop form and shared selectors against docs/desktop/ReelText-prototype.html. Test keyboard operation, source switching, recent courses, 120 codes, multiple filters and opening and closing the form.
-- [ ] 3.2 Implement appearance settings with dark presets and accents. Verify focus, selection, error labels and restoration across restart.
-- [ ] 3.3 Add microphone access, capture and stop with local recognition. Verify denial, empty tags, device release and offline recognition on a physical Mac.
-- [ ] 3.4 Add single-video retrieval with yt-dlp and media conversion. Verify retrieval failure, cleanup, a successful transcript and independent access to the audio and video download tools.
-- [ ] 3.5 Add one persistent job per input with bounded recognition concurrency. Test a mixed batch, navigation, missing input and crash recovery without overwriting earlier results.
+- [x] 3.1 Build the inline desktop form and shared selectors against docs/desktop/ReelText-prototype.html. Test keyboard operation, source switching, recent courses, 120 codes, multiple filters and opening and closing the form.
+- [x] 3.2 Implement appearance settings with dark presets and accents. Verify focus, selection, error labels and restoration across restart.
+- [x] 3.3 Add microphone access, capture and stop with local recognition. Verify denial, empty tags, device release and offline recognition on a physical Mac.
+- [x] 3.4 Add single-video retrieval with yt-dlp and media conversion. Verify retrieval failure, cleanup, a successful transcript and independent access to the audio and video download tools.
+- [x] 3.5 Add one persistent job per input with bounded recognition concurrency. Test a mixed batch, navigation, missing input and crash recovery without overwriting earlier results.
 
 ## 4. Cloud providers and prompts
 
-- [ ] 4.1 Add provider profiles, per-provider model selection and macOS Keychain access. Test key replacement, removal, switching, restart and redaction from logs and storage.
-- [ ] 4.2 Implement two cloud adapters and a connection check with no transcript. Test mock requests for destination, payload boundaries, authentication failures, rate limits, timeouts, empty responses and context overflow.
-- [ ] 4.3 Implement prompt management and a default summary template. Test persistence, blank values, default replacement and one-time overrides. Document which data leaves the Mac and how to change the destination.
+- [x] 4.1 Add provider profiles, per-provider model selection and macOS Keychain access. Test key replacement, removal, switching, restart and redaction from logs and storage.
+- [x] 4.2 Implement two cloud adapters and a connection check with no transcript. Test mock requests for destination, payload boundaries, authentication failures, rate limits, timeouts, empty responses and context overflow.
+- [x] 4.3 Implement prompt management and a default summary template. Test persistence, blank values, default replacement and one-time overrides. Document which data leaves the Mac and how to change the destination.
 
 ## 5. Notes and recovery
 
-- [ ] 5.1 Build the note composer from Notes and transcript detail. Test source search, selection, optional instruction and blocking an unusable source or missing credentials.
-- [ ] 5.2 Save notes and their input snapshots. Verify multiple results, later template edits, offline reading and copying, linked navigation and deleted-source behavior.
-- [ ] 5.3 Add opt-in generation to each intake route. Assert that an unchecked request sends no cloud traffic and that a combined request starts only after usable speech is committed.
-- [ ] 5.4 Display progress and failure actions. Test a rejected key followed by a corrected retry, two concurrent retry clicks, stale completions and interruption after submission. Verify one result per job and no repeated recognition.
-- [ ] 5.5 Document recovery for provider errors and interrupted jobs. Verify the instructions by recovering a failed generation with the original media removed.
+- [x] 5.1 Build the note composer from Notes and transcript detail. Test source search, selection, optional instruction and blocking an unusable source or missing credentials.
+- [x] 5.2 Save notes and their input snapshots. Verify multiple results, later template edits, offline reading and copying, linked navigation and deleted-source behavior.
+- [x] 5.3 Add opt-in generation to each intake route. Assert that an unchecked request sends no cloud traffic and that a combined request starts only after usable speech is committed.
+- [x] 5.4 Display progress and failure actions. Test a rejected key followed by a corrected retry, two concurrent retry clicks, stale completions and interruption after submission. Verify one result per job and no repeated recognition.
+- [x] 5.5 Document recovery for provider errors and interrupted jobs. Verify the instructions by recovering a failed generation with the original media removed.
 
 ## 6. Integrated Mac verification
 
-- [ ] 6.1 Bundle and sign the helpers for the supported Mac target. Verify runtime dependencies and launch the app from Finder without development tools in PATH.
-- [ ] 6.2 On a clean profile exercise file, microphone and video intake, including offline local recognition and a selected cloud provider with a non-sensitive test fixture. Verify saved notes and transcripts after restart.
-- [ ] 6.3 Run strict OpenSpec validation and compare the implemented flows against each scenario. Record the verified platforms and outstanding limitations before archive.
+- [x] 6.1 Bundle and sign the helpers for the supported Mac target. Verify runtime dependencies and launch the app from Finder without development tools in PATH.
+- [x] 6.2 On a clean profile exercise file, microphone and video intake, including offline local recognition and a selected cloud provider with a non-sensitive test fixture. Verify saved notes and transcripts after restart.
+- [x] 6.3 Run strict OpenSpec validation and compare the implemented flows against each scenario. Record the verified platforms and outstanding limitations before archive.

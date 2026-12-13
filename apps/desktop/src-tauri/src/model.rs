@@ -2,7 +2,7 @@ use sha2::{Digest, Sha256};
 use std::{fs::File, io::Read, path::Path, process::Command, thread, time::Duration};
 use tempfile::NamedTempFile;
 
-#[derive(Clone, Copy, serde::Deserialize)]
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Model {
     Small,
