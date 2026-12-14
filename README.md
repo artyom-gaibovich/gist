@@ -99,4 +99,4 @@ For preview releases, verify the DMG and include the checksum and license materi
 
 ## License
 
-This repository currently has no project license. A license for Gist's source code and distribution is pending a decision by the owner. Bundled tools and downloaded models have their own terms. See the [redistribution checklist](docs/desktop/release.md#review-redistribution-rights) for the notices and corresponding source to prepare for a public DMG.
+Gist's source code and documentation are licensed under the [MIT License](LICENSE). Bundled tools and downloaded models are covered by their respective licenses. See the [redistribution checklist](docs/desktop/release.md#review-redistribution-rights) for third-party notices and corresponding source.
