@@ -11,12 +11,12 @@ export function PromptFields({ items, draft, change }: {
   items: Prompt[]; draft: Draft; change: (draft: Draft) => void;
 }) {
   const selected = items.find(p => p.id === draft.id) ?? items.find(p => p.primary);
-  if (!selected) return <p role="alert">Выберите основной промпт в настройках.</p>;
+  if (!selected) return <p role="alert">Select a default prompt in Settings.</p>;
   return <>
-    <Picker label="Промпт" title={selected.name} options={items.map(p => p.name)} selected={[selected.name]}
+    <Picker label="Prompt" title={selected.name} options={items.map(p => p.name)} selected={[selected.name]}
       choose={name => change({ ...draft, id: items.find(p => p.name === name)?.id })} />
-    <label>Дополнительный запрос · необязательно
-      <textarea rows={2} placeholder="Например, выдели три главные мысли" spellCheck={false}
+    <label>Additional instructions · optional
+      <textarea rows={2} placeholder="For example, list the three main points" spellCheck={false}
         value={draft.instruction} onChange={e => change({ ...draft, instruction: e.target.value })} />
     </label>
     <div className="reading">{selected.body}{draft.instruction.trim() && "\n\n" + draft.instruction}</div>
@@ -26,8 +26,8 @@ export function PromptFields({ items, draft, change }: {
 function Preview({ items }: { items: Prompt[] }) {
   const [draft, setDraft] = useState<Draft>({ instruction: "" });
   return <section className="stack settings">
-    <h2>Разовый запрос</h2>
-    <p>Предпросмотр на Mac. Выбор промпта и дополнительный запрос действуют до закрытия и никуда не отправляются.</p>
+    <h2>One-time request</h2>
+    <p>This preview stays on your Mac. Prompt selection and additional instructions apply until you close it.</p>
     <PromptFields items={items} draft={draft} change={setDraft} />
   </section>;
 }
@@ -61,7 +61,7 @@ export function Prompts() {
         await invoke<Prompt[]>("change_prompt", { edit });
       setItems(next);
       select(action === "save" ? next.find(p => p.name === fields.name.trim()) : next.find(p => p.primary));
-      setMessage({ save: "Промпт сохранён", default: "Основной промпт изменён", delete: "Промпт удалён", load: "" }[action]);
+      setMessage({ save: "Prompt saved", default: "Default prompt updated", delete: "Prompt deleted", load: "" }[action]);
     } catch (reason) { setError(String(reason)); }
     finally { setBusy(false); }
   }
@@ -70,41 +70,41 @@ export function Prompts() {
   return <>
     <section className="stack settings">
       <header>
-        <h2>Мои промпты</h2>
-        <button className="secondary" disabled={busy || !items.length} onClick={() => select()}>Новый промпт</button>
+        <h2>My prompts</h2>
+        <button className="secondary" disabled={busy || !items.length} onClick={() => select()}>New prompt</button>
       </header>
       {!!items.length && <>
         <div className="palette">
           {items.map(p => <button key={p.id} disabled={busy} aria-pressed={p.id === current?.id}
             onClick={() => select(p)}>{p.name}{p.primary && " ★"}</button>)}
         </div>
-        <label>Название<input value={fields.name} disabled={busy || removing} placeholder="Название промпта"
+        <label>Title<input value={fields.name} disabled={busy || removing} placeholder="Prompt title"
           onChange={e => { setMessage(""); setError(""); setFields({ ...fields, name: e.target.value }); }} /></label>
-        <label>Инструкция для модели
+        <label>Model instructions
           <textarea rows={5} value={fields.body} disabled={busy || removing} spellCheck={false}
-            placeholder="Что подготовить по транскрипции?"
+            placeholder="What should the model produce from the transcript?"
             onChange={e => { setMessage(""); setError(""); setFields({ ...fields, body: e.target.value }); }} />
         </label>
-        {current?.primary && <p>★ Основной промпт. Для удаления сначала назначьте другой.</p>}
+        {current?.primary && <p>★ Default prompt. Set another default before deleting this one.</p>}
         <div className="actions">
           {removing ? <>
-            <button className="secondary danger" disabled={busy} onClick={() => void update("delete")}>Подтвердить удаление</button>
-            <button disabled={busy} onClick={() => setRemoving(false)}>Отмена</button>
+            <button className="secondary danger" disabled={busy} onClick={() => void update("delete")}>Confirm deletion</button>
+            <button disabled={busy} onClick={() => setRemoving(false)}>Cancel</button>
           </> : <>
-            <button className="primary" disabled={busy} onClick={() => void update("save")}>Сохранить промпт</button>
+            <button className="primary" disabled={busy} onClick={() => void update("save")}>Save prompt</button>
             {current && !current.primary && <>
-              <button className="secondary" disabled={busy || dirty} onClick={() => void update("default")}>Сделать основным</button>
-              <button className="danger" disabled={busy} onClick={() => setRemoving(true)}>Удалить</button>
+              <button className="secondary" disabled={busy || dirty} onClick={() => void update("default")}>Make default</button>
+              <button className="danger" disabled={busy} onClick={() => setRemoving(true)}>Delete</button>
             </>}
             <button aria-expanded={preview} onClick={() => setPreview(!preview)}>
-              {preview ? "Закрыть предпросмотр" : "Разовый запрос"}
+              {preview ? "Close preview" : "One-time request"}
             </button>
           </>}
         </div>
       </>}
       <p role="status">{message}</p>
       {error && <p role="alert">{error}</p>}
-      {!items.length && error && <button className="secondary" onClick={() => void update("load")}>Повторить</button>}
+      {!items.length && error && <button className="secondary" onClick={() => void update("load")}>Retry</button>}
     </section>
     {preview && <Preview items={items} />}
   </>;

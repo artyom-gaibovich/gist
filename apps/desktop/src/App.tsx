@@ -42,11 +42,11 @@ function Detail({ row, back, compose }: { compose: () => void; row: RecordRow; b
   }, [row.id]);
 
   return <>
-    <button className="back" onClick={back}>← Транскрипции</button>
+    <button className="back" onClick={back}>← Transcripts</button>
     <h1>{row.name}</h1>
-    <Reading text={text} caption={`Транскрипция · ${row.language.toUpperCase()} · ${row.tags.join(", ")}`}>
+    <Reading text={text} caption={`Transcript · ${row.language.toUpperCase()} · ${row.tags.join(", ")}`}>
       <span className="badge">{row.course}</span>
-      <button className="primary" disabled={!text} onClick={compose}><Icon name="plus" />Создать заметку</button>
+      <button className="primary" disabled={!text} onClick={compose}><Icon name="plus" />Create note</button>
     </Reading>
   </>;
 }
@@ -57,28 +57,28 @@ function Reading({ text, caption, children }: { text?: string; caption: string; 
 
   async function copy() {
     if (!text) return;
-    setResult("Копируем…");
+    setResult("Copying…");
     try {
       await navigator.clipboard.writeText(text);
-      setResult("Скопировано");
+      setResult("Copied");
     } catch {
       if (reading.current) window.getSelection()?.selectAllChildren(reading.current);
-      setResult("Не удалось скопировать. Выделите текст и нажмите ⌘C.");
+      setResult("Could not copy. Select the text and press ⌘C.");
     }
   }
 
   return <>
     <div className="actions">
       {children}
-      <button className="secondary" disabled={!text || result === "Копируем…"} onClick={copy}>
-        <Icon name="copy" />Скопировать текст
+      <button className="secondary" disabled={!text || result === "Copying…"} onClick={copy}>
+        <Icon name="copy" />Copy text
       </button>
     </div>
     <p role="status">{result}</p>
     <section>
       <p>{caption}</p>
       <div className="reading" ref={reading}>
-        {text === undefined ? "Открываем запись…" : text || "Текст недоступен. Попробуйте распознать файл заново."}
+        {text === undefined ? "Opening recording…" : text || "Transcript unavailable. Try transcribing the file again."}
       </div>
     </section>
   </>;
@@ -86,8 +86,8 @@ function Reading({ text, caption, children }: { text?: string; caption: string; 
 
 const filename = (path: string) => path.split("/").pop();
 
-const sources = { files: "Файлы", mic: "Микрофон", youtube: "YouTube" };
-const orders = ["Сначала новые", "Сначала старые"];
+const sources = { files: "Files", mic: "Microphone", youtube: "YouTube" };
+const orders = ["Newest first", "Oldest first"];
 type Page = "notes" | "compose" | "library" | "settings" | "processing" | "downloads";
 
 function App() {
@@ -97,8 +97,8 @@ function App() {
   function openNote(id: string) { navigate("notes"); setNoteId(id); }
   function openRecord(id: string) { navigate("library"); setDetail(rows.find(r => r.id === id)); }
   const [origin, setOrigin] = useState<string>();
-  const [settingsTab, setSettingsTab] = useState("Внешний вид");
-  function provider() { setSettingsTab("Провайдер"); navigate("settings"); }
+  const [settingsTab, setSettingsTab] = useState("Appearance");
+  function provider() { setSettingsTab("Provider"); navigate("settings"); }
   function compose(id?: string) { setOrigin(id); navigate("compose"); }
   const [page, setPage] = useState<Page>("library");
   const [source, setSource] = useState<keyof typeof sources>("files");
@@ -134,7 +134,7 @@ function App() {
 
   const codes = [...new Set(rows.map(r => r.course))];
   const shortcuts = [...new Set([...recent.filter(c => codes.includes(c)), ...codes])].slice(0, 4);
-  codes.sort((a,b) => a.localeCompare(b, "ru", {numeric: true}));
+  codes.sort((a,b) => a.localeCompare(b, "en", {numeric: true}));
   const visible = rows.filter(r => !filters.length || filters.includes(r.course));
   if (order === orders[1]) visible.reverse();
 
@@ -203,24 +203,24 @@ function App() {
   }, [busy, detail, expanded, page, source]);
 
   function submitLabel() {
-    if (source === "mic" && !recording) return "Начать запись";
-    if (combined || retake?.destination) return "Распознать и создать заметку →";
-    if (recording) return "Завершить и распознать";
-    if (busy) return "Обработка…";
-    return source === "files" && files.length > 1 ? "Создать транскрипции →" : "Создать транскрипцию →";
+    if (source === "mic" && !recording) return "Start recording";
+    if (combined || retake?.destination) return "Transcribe and create note →";
+    if (recording) return "Stop and transcribe";
+    if (busy) return "Processing…";
+    return source === "files" && files.length > 1 ? "Create transcripts →" : "Create transcript →";
   }
 
   async function submit() {
     if (combined && !form.snapshot) return;
     const labels = tags.split(",").map(tag => tag.trim()).filter(Boolean);
     if (!course.trim() || !labels.length) {
-      setError("Укажите код курса и хотя бы один тег.");
+      setError("Enter a course code and at least one tag.");
       return;
     }
     setError("");
     let inputs = source === "youtube" ? [url] : files;
     if (source === "mic") {
-      setProgress(recording ? "Завершаем запись…" : "Проверяем микрофон…");
+      setProgress(recording ? "Stopping recording…" : "Checking microphone…");
       try {
         if (!recording) {
           await invoke("start_recording", { model, course, tags: labels });
@@ -233,8 +233,8 @@ function App() {
       } catch (reason) { setError(String(reason)); return; }
       finally { setProgress(""); }
     }
-    if (!inputs.length) { setError("Выберите файл."); return; }
-    setProgress("Добавляем в очередь…");
+    if (!inputs.length) { setError("Select a file."); return; }
+    setProgress("Adding to queue…");
     try {
       const kind = source === "files" ? "file" : source;
       const batch = inputs.map(value => ({ [kind]: value }));
@@ -259,26 +259,26 @@ function App() {
       <div className="brand"><Icon name="wave" />Gist</div>
       <button className="primary" aria-expanded={expanded && !detail && page === "library"} aria-controls="intake"
         onClick={() => { navigate("library"); setExpanded(!expanded || !!detail || page !== "library"); }}>
-        <Icon name="plus" />Новая транскрипция
+        <Icon name="plus" />New transcript
       </button>
       <button className="nav" aria-current={page === "library" && "page"} onClick={() => navigate("library")}>
-        <Icon name="library" />Транскрипции
+        <Icon name="library" />Transcripts
       </button>
-      {recording && <button className="nav" onClick={() => { navigate("library"); setExpanded(true); }}>● Идёт запись</button>}
-      <button className="nav" aria-current={["notes","compose"].includes(page) && "page"} onClick={() => navigate("notes")}><Icon name="library" />Заметки</button>
+      {recording && <button className="nav" onClick={() => { navigate("library"); setExpanded(true); }}>● Recording</button>}
+      <button className="nav" aria-current={["notes","compose"].includes(page) && "page"} onClick={() => navigate("notes")}><Icon name="library" />Notes</button>
       <button className="nav" aria-current={page === "processing" && "page"} onClick={() => navigate("processing")}>
-        <Icon name="wave" />Обработка{active > 0 && <span className="badge">{active}</span>}
+        <Icon name="wave" />Processing{active > 0 && <span className="badge">{active}</span>}
       </button>
       <button className="nav" aria-current={page === "downloads" && "page"} onClick={() => navigate("downloads")}>
-        <Icon name="youtube" />Скачать с YouTube</button>
+        <Icon name="youtube" />Download from YouTube</button>
       <hr />
-      <Picker label="Все курсы" title={"Все курсы · " + codes.length} options={codes}
+      <Picker label="All courses" title={"All courses · " + codes.length} options={codes}
         selected={filters} choose={filter} search />
-      <p>Недавние курсы</p>
+      <p>Recent courses</p>
       {shortcuts.map(c => <button key={c} className="nav shortcut" aria-pressed={filters.includes(c)}
         onClick={() => filter(c)}><span>{c}</span></button>)}
       <hr />
-      <button className="nav" aria-current={page === "settings" && "page"} onClick={() => navigate("settings")}>Настройки</button>
+      <button className="nav" aria-current={page === "settings" && "page"} onClick={() => navigate("settings")}>Settings</button>
     </aside>
     <main id="library">
       <div hidden={page !== "settings"}><Settings tab={settingsTab} setTab={setSettingsTab} visible={page === "settings"}
@@ -293,32 +293,32 @@ function App() {
           setSource("mic"); setError(""); setExpanded(true); navigate("library");
         }} />}
       {note && <>
-        <button className="back" onClick={() => navigate("notes")}>← Заметки</button>
+        <button className="back" onClick={() => navigate("notes")}>← Notes</button>
         <h1>{note.snapshot.name}</h1>
-        <Reading key={note.id} text={note.body} caption={note.snapshot.provider + " · " + note.snapshot.model + " · " + new Date(note.created * 1000).toLocaleString("ru-RU")}>
+        <Reading key={note.id} text={note.body} caption={note.snapshot.provider + " · " + note.snapshot.model + " · " + new Date(note.created * 1000).toLocaleString("en")}>
           {note.record ? <button className="back" onClick={() => openRecord(note.record!)}>{note.title}</button> :
-            <span>{note.title} · Источник недоступен</span>}
+            <span>{note.title} · Source unavailable</span>}
         </Reading>
         <div className="stack">
-          {note.snapshot.instruction && <div>Ваш запрос<div className="reading">{note.snapshot.instruction}</div></div>}
-          <details><summary>Промпт</summary><div className="reading">{note.snapshot.body}</div></details>
-          <button className="secondary" disabled={!note.record} onClick={() => compose(note.record!)}>Создать ещё одну заметку</button>
+          {note.snapshot.instruction && <div>Your request<div className="reading">{note.snapshot.instruction}</div></div>}
+          <details><summary>Prompt</summary><div className="reading">{note.snapshot.body}</div></details>
+          <button className="secondary" disabled={!note.record} onClick={() => compose(note.record!)}>Create another note</button>
         </div>
       </>}
       {page === "notes" && !note && <>
-        <header><h1>Заметки</h1><button className="primary" onClick={() => compose()}>＋ Новая заметка</button></header>
-        {notes.length ? <NoteList notes={notes} open={openNote}/> : <p>Выберите готовую транскрипцию, чтобы получить первую заметку.</p>}
+        <header><h1>Notes</h1><button className="primary" onClick={() => compose()}>＋ New note</button></header>
+        {notes.length ? <NoteList notes={notes} open={openNote}/> : <p>Choose a transcript to create your first note.</p>}
       </>}
       {page === "compose" && <Composer rows={rows} initial={origin} back={() => navigate("notes")}
         settings={provider} submitted={() => navigate("processing")} />}
       {detail && <Detail row={detail} compose={() => compose(detail.id)} back={() => setDetail(undefined)} />}
-      {detail && linked.length > 0 && <><h2>Заметки по записи</h2><NoteList notes={linked} open={openNote}/></>}
+      {detail && linked.length > 0 && <><h2>Notes for this transcript</h2><NoteList notes={linked} open={openNote}/></>}
       <div hidden={!!detail || page !== "library"}>
-        <h1>Транскрипции</h1>
+        <h1>Transcripts</h1>
         <section id="intake" hidden={!expanded} aria-labelledby="intake-title">
           <header>
-            <h2 id="intake-title">Новая транскрипция</h2>
-            <button aria-label="Свернуть" onClick={() => setExpanded(false)}><Icon name="close" /></button>
+            <h2 id="intake-title">New transcript</h2>
+            <button aria-label="Collapse" onClick={() => setExpanded(false)}><Icon name="close" /></button>
           </header>
           <div className="inline-grid">
             <div className="stack">
@@ -328,21 +328,21 @@ function App() {
                     onClick={() => { resetNote(); setSource(key); setRetake(undefined); setError(""); }}>
                     <Icon name={key} />{sources[key]}</button>)}
               </div>
-              {source === "youtube" && <label>Ссылка на видео YouTube
+              {source === "youtube" && <label>YouTube video link
                 <input disabled={busy} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
               </label>}
-              {retake && <p>Повтор записи · {retake.course}{retake.destination && " · Текст будет отправлен в " + retake.destination}</p>}
+              {retake && <p>Record again · {retake.course}{retake.destination && " · Text will be sent to " + retake.destination}</p>}
               {source === "mic" && <div className="drop capture"><Icon name="mic" />
-                {recording ? <>Идёт запись
-                  <button disabled={!!progress} onClick={() => void stop(true).then(() => { resetNote(); setRetake(undefined); }).catch(e => setError(String(e)))}>Отменить запись</button>
-                </> : "Запись с микрофона"}</div>}
+                {recording ? <>Recording
+                  <button disabled={!!progress} onClick={() => void stop(true).then(() => { resetNote(); setRetake(undefined); }).catch(e => setError(String(e)))}>Cancel recording</button>
+                </> : "Microphone recording"}</div>}
               {source === "files" && <>
               <button className="drop" disabled={busy} onClick={() => void add()}>
-                <Icon name="upload" /><strong>Выберите или перетащите файлы</strong>
-                <span>MP4, M4A, MP3, MOV, OGG, WAV · до 20 ГиБ</span>
+                <Icon name="upload" /><strong>Select or drop files</strong>
+                <span>MP4, M4A, MP3, MOV, OGG, WAV · up to 20 GiB</span>
               </button>
               {files.map(file => <div className="file" key={file}>{filename(file)}
-                <button aria-label="Убрать файл" disabled={busy}
+                <button aria-label="Remove file" disabled={busy}
                   onClick={() => { setFiles(files.filter(f => f !== file)); setError(""); }}>
                   <Icon name="close" />
                 </button>
@@ -351,15 +351,15 @@ function App() {
             </div>
             <form className="stack" onSubmit={event => { event.preventDefault(); void submit(); }}>
               <div className="metadata">
-                <div className="code">Код курса
-                  <Picker label="Код курса" title={course || "Выберите"} options={codes}
+                <div className="code">Course code
+                  <Picker label="Course code" title={course || "Select"} options={codes}
                     disabled={busy || !!retake} selected={[course]} search create choose={setCourse} />
                 </div>
-                <label>Теги<input disabled={busy || !!retake} placeholder="Через запятую"
+                <label>Tags<input disabled={busy || !!retake} placeholder="Comma-separated"
                   value={tags} onChange={event => setTags(event.target.value)} /></label>
               </div>
               {!retake && <label className="toggle"><input type="checkbox" checked={combined} disabled={!!progress}
-                onChange={e => e.target.checked ? setCombined(true) : resetNote()} />Сразу создать заметку</label>}
+                onChange={e => e.target.checked ? setCombined(true) : resetNote()} />Create a note after transcription</label>}
               {combined && <NoteFields form={form} settings={provider} />}
               <button className="primary" disabled={!model || !!progress || (combined && !form.snapshot)}>
                 {submitLabel()}
@@ -371,26 +371,26 @@ function App() {
         {progress && <p role="status">{progress}</p>}
         {error && <p role="alert">{error}</p>}
         <div className="toolbar">
-          <Picker label="Курс" title={filters.length > 1 ? "Выбрано курсов · " + filters.length : filters[0] || "Все курсы"}
+          <Picker label="Course" title={filters.length > 1 ? "Courses selected · " + filters.length : filters[0] || "All courses"}
             options={codes} selected={filters} search multiple choose={c => filter(c, true)} />
-          <Picker label="Сортировка" title={order} options={orders} selected={[order]}
+          <Picker label="Sort by" title={order} options={orders} selected={[order]}
             choose={v => { setOrder(v); setLimit(50); }} />
         </div>
-        <table aria-label="Библиотека">
+        <table aria-label="Library">
           <thead><tr>
-            <th>Название</th><th>Курс</th><th>Раздел</th><th>Порядок</th><th>Создано</th>
+            <th>Title</th><th>Course</th><th>Section</th><th>Order</th><th>Created</th>
           </tr></thead>
           <tbody>
-            {!visible.length && !libraryError && <tr><td colSpan={5}>Пока нет транскрипций</td></tr>}
+            {!visible.length && !libraryError && <tr><td colSpan={5}>No transcripts yet</td></tr>}
             {visible.slice(0, limit).map(row => <tr key={row.id}>
               <td><button className="row-link" onClick={() => { remember(row.course); setDetail(row); window.scrollTo(0,0); }}>
                 <Icon name="library" />{row.name}</button></td>
               <td><span className="badge">{row.course}</span></td><td>—</td><td>—</td>
-              <td>{new Date(row.created * 1000).toLocaleDateString("ru-RU")}</td>
+              <td>{new Date(row.created * 1000).toLocaleDateString("en")}</td>
             </tr>)}
           </tbody>
         </table>
-        {visible.length > limit && <button className="secondary more" onClick={() => setLimit(limit + 50)}>Показать ещё</button>}
+        {visible.length > limit && <button className="secondary more" onClick={() => setLimit(limit + 50)}>Show more</button>}
       </div>
     </main>
   </>;

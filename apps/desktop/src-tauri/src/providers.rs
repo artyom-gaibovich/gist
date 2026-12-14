@@ -6,9 +6,9 @@ use security_framework::{
 };
 use serde::Serialize;
 
-const KEYCHAIN: &str = "Нет доступа к Связке ключей macOS. Разрешите доступ и повторите.";
+const KEYCHAIN: &str = "Allow access to macOS Keychain and try again.";
 const NOT_FOUND: i32 = -25300; // errSecItemNotFound
-const UNKNOWN: &str = "Выберите провайдера из списка.";
+const UNKNOWN: &str = "Select a provider from the list.";
 
 #[derive(Serialize)]
 pub struct Profile {
@@ -55,7 +55,7 @@ impl Keychain {
         endpoint(name)?;
         security_framework::passwords::get_generic_password(&self.0, name).map_err(|e| {
             if e.code() == NOT_FOUND {
-                "Добавьте ключ API в настройках провайдера."
+                "Add an API key in Provider settings."
             } else {
                 KEYCHAIN
             }
@@ -125,16 +125,16 @@ pub struct Edit {
 
 fn save(db: &mut Connection, keys: &Keychain, edit: Edit) -> Result<Profile, &'static str> {
     if edit.url.trim().trim_end_matches('/') != endpoint(&edit.name)? {
-        return Err("Проверьте адрес API выбранного провайдера.");
+        return Err("Check the API endpoint for the selected provider.");
     }
     let model = edit.model.trim();
     let key = edit.key.trim();
     if !valid_model(model) || model == key {
-        return Err("Укажите ID модели из каталога провайдера без пробелов.");
+        return Err("Enter a model ID from the provider catalog without spaces.");
     }
     if !edit.key.is_empty() {
         if key.is_empty() || !key.bytes().all(|c| c.is_ascii_graphic()) {
-            return Err("Проверьте ключ API. Внутри ключа не должно быть пробелов.");
+            return Err("Enter an API key without spaces.");
         }
         set_generic_password(&keys.0, &edit.name, key.as_bytes()).map_err(|_| KEYCHAIN)?;
     }

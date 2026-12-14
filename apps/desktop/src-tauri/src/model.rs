@@ -48,9 +48,8 @@ impl Model {
     }
 }
 
-const NETWORK: &str =
-    "Загрузка прервалась. Проверьте подключение к интернету и повторите установку.";
-const DISK: &str = "Не удалось записать модель. Проверьте свободное место и повторите установку.";
+const NETWORK: &str = "The download was interrupted. Check your internet connection and try again.";
+const DISK: &str = "Could not save the model. Check available disk space and try again.";
 
 struct Manifest {
     bytes: u64,
@@ -86,7 +85,7 @@ impl Manifest {
 
     fn activate(&self, staged: NamedTempFile, path: &Path) -> Result<(), &'static str> {
         if !self.verify(staged.path()).map_err(|_| DISK)? {
-            return Err("Модель не прошла проверку. Скачайте её заново.");
+            return Err("The model failed verification. Download it again.");
         }
         staged.as_file().sync_all().map_err(|_| DISK)?;
         staged.persist(path).map_err(|_| DISK)?;
@@ -102,7 +101,7 @@ pub fn install(model: Model, dir: &Path, progress: impl Fn(u64)) -> Result<(), &
         model.file()
     );
     if fs2::available_space(dir).map_err(|_| DISK)? < manifest.bytes {
-        return Err("Недостаточно места. Освободите место на диске и повторите установку.");
+        return Err("Free up disk space and try installing the model again.");
     }
     let staged = NamedTempFile::new_in(dir).map_err(|_| DISK)?;
     let mut download = Command::new("/usr/bin/curl")

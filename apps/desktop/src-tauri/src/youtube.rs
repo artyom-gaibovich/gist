@@ -5,8 +5,8 @@ use std::{
 };
 use tauri::{Manager, Url};
 
-const INVALID: &str = "Вставьте ссылку на одно видео YouTube.";
-const FETCH: &str = "Не удалось получить видео. Проверьте подключение и доступность видео на YouTube, затем повторите.";
+const INVALID: &str = "Paste a link to a single YouTube video.";
+const FETCH: &str = "Could not retrieve the video. Check your connection and confirm the video is available on YouTube, then try again.";
 
 pub fn canonical(value: &str) -> Result<String, &'static str> {
     let url = Url::parse(value.trim()).map_err(|_| INVALID)?;
@@ -97,7 +97,7 @@ pub fn fetch(
             let cap = match height {
                 0 => String::new(),
                 360 | 480 | 720 | 1080 => format!("[height<={height}]"),
-                _ => return Err("Выберите качество видео."),
+                _ => return Err("Select a video quality."),
             };
             cmd.args(["--merge-output-format", "mp4", "--remux-video", "mp4", "-f"])
                 .arg(format!(
@@ -109,7 +109,7 @@ pub fn fetch(
         .arg("--")
         .arg(canonical(url)?)
         .output()
-        .map_err(|_| "Не найден загрузчик. Переустановите Gist.")?;
+        .map_err(|_| "Download helper missing. Reinstall Gist.")?;
     if !output.status.success() {
         return Err(FETCH);
     }
@@ -139,7 +139,7 @@ pub async fn download_video(
     let ext = if height.is_some() { "mp4" } else { "mp3" };
     let Some(file) = rfd::AsyncFileDialog::new()
         .set_file_name(format!("YouTube.{ext}"))
-        .add_filter("Формат", &[ext])
+        .add_filter("Format", &[ext])
         .save_file()
         .await
     else {
@@ -168,7 +168,7 @@ pub async fn download_video(
         .map_err(|_| STORAGE)?;
         staged
             .persist(&target)
-            .map_err(|_| "Не удалось сохранить файл. Выберите другую папку.")?;
+            .map_err(|_| "Could not save the file. Select another folder.")?;
         Ok(Some(target.display().to_string()))
     })
     .await

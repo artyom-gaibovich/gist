@@ -8,7 +8,7 @@ use crate::{
 use rusqlite::{Connection, OptionalExtension, Result, params};
 use serde::{Deserialize, Serialize};
 
-const UNAVAILABLE: &str = "Текст недоступен. Выберите другую транскрипцию.";
+const UNAVAILABLE: &str = "Transcript unavailable. Select another transcript.";
 
 #[derive(Serialize, Deserialize)]
 pub struct Snapshot {
@@ -27,7 +27,7 @@ impl Snapshot {
     ) -> std::result::Result<(), &'static str> {
         let profile = providers::read(db, keys, None)?;
         if !profile.configured {
-            return Err("Добавьте ключ API в настройках провайдера.");
+            return Err("Add an API key in Provider settings.");
         }
         if profile.name != self.provider
             || profile.model != self.model
@@ -40,7 +40,7 @@ impl Snapshot {
                 )
                 .map_err(|_| STORAGE)?
         {
-            return Err("Настройки изменились. Откройте форму заново и проверьте параметры.");
+            return Err("Settings changed. Reopen the form and check the options.");
         }
         Ok(())
     }
@@ -168,7 +168,7 @@ pub fn process(
         let snapshot = serde_json::from_str(&json).map_err(|_| STORAGE)?;
         let body = send(&snapshot, &text)?;
         if body.trim().is_empty() {
-            return Err("Провайдер вернул пустой ответ.");
+            return Err("The provider returned an empty response.");
         }
         Ok(body)
     })();
@@ -213,7 +213,7 @@ pub fn retry_note(
 ) -> std::result::Result<(), &'static str> {
     let db = store::open(&data.0.join("library.sqlite")).map_err(|_| STORAGE)?;
     if !retry(&db, &id, attempt).map_err(|_| STORAGE)? {
-        return Err("Задание изменилось или источник удалён.");
+        return Err("The job changed or its source was deleted.");
     }
     queue.wake.send(()).map_err(|_| STORAGE)
 }

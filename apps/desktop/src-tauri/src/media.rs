@@ -25,7 +25,7 @@ impl Source {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned(),
-            Self::Mic(_) => "Запись с микрофона".into(),
+            Self::Mic(_) => "Microphone recording".into(),
             Self::Youtube(url) => {
                 format!("YouTube · {}", url.rsplit('=').next().unwrap_or_default())
             }
@@ -35,10 +35,10 @@ impl Source {
 
 pub const EXTENSIONS: &[&str] = &["mp4", "m4a", "mp3", "mov", "ogg", "wav"];
 const LIMIT: u64 = 20 * 1024 * 1024 * 1024;
-const EMPTY: &str = "Речь не найдена. Проверьте громкость или выберите запись с речью.";
-const CONVERT: &str = "Не удалось прочитать аудиодорожку. Выберите другой файл со звуком.";
-const RECOGNIZE: &str = "Не удалось распознать речь. Попробуйте другую модель или запись.";
-pub const STORAGE: &str = "Не удалось открыть библиотеку или сохранить запись. Проверьте место на диске и версию приложения.";
+const EMPTY: &str = "No speech detected. Check the volume or choose a recording with speech.";
+const CONVERT: &str = "Could not read the audio track. Select another file with audio.";
+const RECOGNIZE: &str = "Could not transcribe the audio. Try a different model or recording.";
+pub const STORAGE: &str = "Could not open the library or save the recording. Check available disk space and the app version.";
 
 #[derive(Deserialize)]
 struct Output {
@@ -54,9 +54,9 @@ struct Detection {
 fn validate_one(path: &Path) -> Result<(), &'static str> {
     let meta = path
         .metadata()
-        .map_err(|_| "Файл недоступен. Выберите его заново.")?;
+        .map_err(|_| "File unavailable. Select it again.")?;
     if meta.len() > LIMIT {
-        return Err("Размер превышает 20 ГиБ. Выберите файл поменьше.");
+        return Err("The file exceeds 20 GiB. Select a smaller file.");
     }
     let ext = path.extension().unwrap_or_default().to_ascii_lowercase();
     if !path.is_absolute()
@@ -64,7 +64,7 @@ fn validate_one(path: &Path) -> Result<(), &'static str> {
         || meta.len() == 0
         || !EXTENSIONS.iter().any(|e| ext == *e)
     {
-        return Err("Файл пуст или формат не поддерживается.");
+        return Err("The file is empty or uses an unsupported format.");
     }
     Ok(())
 }
@@ -155,7 +155,7 @@ impl Pipeline {
             }
             Source::File(path) | Source::Mic(path) => {
                 validate_one(path).map_err(|message| match &work.source {
-                    Source::Mic(_) => "Запишите речь заново.",
+                    Source::Mic(_) => "Record the audio again.",
                     _ => message,
                 })?;
                 path.clone()
@@ -196,7 +196,7 @@ impl Pipeline {
             return Err(EMPTY);
         }
         if work.model.status(&self.data) != "ready" {
-            return Err("Проверьте выбранную модель и скачайте её заново.");
+            return Err("Check the selected model and download it again.");
         }
         let mut whisper = Command::new(self.helpers.join("whisper-cli"));
         whisper
@@ -233,5 +233,5 @@ fn extension_and_size_boundary() {
     std::fs::write(&other, "bad").unwrap();
     assert!(validate(std::slice::from_ref(&other)).is_err());
     file.set_len(LIMIT + 1).unwrap();
-    assert!(validate(&[other, path]).unwrap_err().contains("20 ГиБ"));
+    assert!(validate(&[other, path]).unwrap_err().contains("20 GiB"));
 }

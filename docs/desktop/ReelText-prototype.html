@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
-<!-- Временный прототип ReelText. Выбран вариант C, создание над библиотекой. -->
+<html lang="en">
+<!-- Gist prototype, variant C with intake above the library. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReelText · Прототип</title>
+<title>Gist prototype</title>
 <style>
 :root{
  color-scheme:dark; --surface:#0c1220; --panel:#121d30; --line:#273448;
@@ -146,8 +146,8 @@ input::placeholder{color:#93a6c4}
 }
 
 :root{--accent:#99bcff;--action:#2e60be;--selected:#1d3459;--box:#0e1829;--rail-bg:#101a2d}
-:root[data-theme="Графит"]{--surface:#141519;--panel:#1e2026;--line:#393c45;--box:#17191e;--rail-bg:#1a1c22;--muted:#b4b6c1}
-:root[data-theme="Слива"]{--surface:#15101e;--panel:#211b2e;--line:#40354e;--box:#1a1524;--rail-bg:#1c1628;--muted:#bdb2d0}
+:root[data-theme="Graphite"]{--surface:#141519;--panel:#1e2026;--line:#393c45;--box:#17191e;--rail-bg:#1a1c22;--muted:#b4b6c1}
+:root[data-theme="Plum"]{--surface:#15101e;--panel:#211b2e;--line:#40354e;--box:#1a1524;--rail-bg:#1c1628;--muted:#bdb2d0}
 nav,.popup{background:var(--rail-bg)}
 input,.trigger,.drop,.capture,textarea{background:var(--box)}
 .primary,.primary:hover{background:var(--action);color:white}
@@ -208,7 +208,7 @@ textarea:focus{outline:2px solid var(--accent)}
 <div id="app"></div>
 <script>
 
-// Создание над списком сохраняет доступ к недавним записям.
+// Intake above the library keeps recent recordings accessible.
 function VariantC() {
   const inlineMarkup = `
     <style>
@@ -300,8 +300,8 @@ function VariantC() {
     </style>
     <section class="inline-create" aria-labelledby="inline-title">
       <div class="inline-heading">
-        <h2 id="inline-title">Новая транскрипция</h2>
-        <button type="button" class="icon-btn" data-action="library" aria-label="Свернуть">${icon('x')}</button>
+        <h2 id="inline-title">New transcript</h2>
+        <button type="button" class="icon-btn" data-action="library" aria-label="Collapse">${icon('x')}</button>
       </div>
       <div class="inline-grid">
         <div class="inline-input">
@@ -310,7 +310,7 @@ function VariantC() {
         </div>
         <div class="inline-details">
           ${metadata()}
-          ${toggle('auto','Сразу создать заметку',autoNote)}
+          ${toggle('auto','Create a note after transcription',autoNote)}
           ${autoNote?'':submit()}
         </div>
       </div>
@@ -350,18 +350,18 @@ function esc(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"','&quot;')
 }
 const records = [
-  ['Основы композиции.mp4','UX-01','Дизайн','3','12 дек, 14:32','youtube'],
-  ['Интервью с дизайнером','UX-01','Практика','2','12 дек, 11:10','mic'],
-  ['Лекция о цвете.m4a','ART-02','Цвет','1','11 дек, 16:40','audio'],
-  ['Типографика.mp4','UX-01','Дизайн','2','10 дек, 13:15','youtube'],
-  ['Работа с сеткой.mp4','UX-01','Дизайн','1','9 дек, 10:20','youtube'],
-  ['Введение в анализ.mp3','DS-03','Введение','1','8 дек, 12:45','audio'],
-  ['Свет и тень.mp4','ART-02','Свет','1','7 дек, 17:20','youtube']
+  ['Composition basics.mp4','UX-01','Design','3','12 Dec, 14:32','youtube'],
+  ['Designer interview','UX-01','Practice','2','12 Dec, 11:10','mic'],
+  ['Color lecture.m4a','ART-02','Color','1','11 Dec, 16:40','audio'],
+  ['Typography.mp4','UX-01','Design','2','10 Dec, 13:15','youtube'],
+  ['Working with a grid.mp4','UX-01','Design','1','9 Dec, 10:20','youtube'],
+  ['Introduction to analysis.mp3','DS-03','Introduction','1','8 Dec, 12:45','audio'],
+  ['Light and shadow.mp4','ART-02','Light','1','7 Dec, 17:20','youtube']
 ]
-// 120 курсов для проверки навигации по большой библиотеке.
+// 120 courses for testing navigation in a large library.
 const subjects=[
-  ['UX','Исследования'],['ART','История искусства'],['DS','Анализ данных'],
-  ['WEB','Веб-разработка'],['PM','Управление продуктом'],['ML','Машинное обучение']
+  ['UX','Research'],['ART','Art history'],['DS','Data analysis'],
+  ['WEB','Web development'],['PM','Product management'],['ML','Machine learning']
 ]
 for (let index=0; index<117; index++) {
   const [prefix,title]=subjects[index%subjects.length]
@@ -369,7 +369,7 @@ for (let index=0; index<117; index++) {
   const code=prefix+'-'+String(number).padStart(2,'0')
   const day=6-Math.floor(index/24)
   const hour=23-index%24
-  records.push([title+' · Лекция '+number,code,'Теория',number,day+' дек, '+hour+':00','audio'])
+  records.push([title+' · Lecture '+number,code,'Theory',number,day+' Dec, '+hour+':00','audio'])
 }
 const filters=new Set()
 let limit=50
@@ -387,8 +387,8 @@ function filterBy(code) {
   limit=50
   if(view!=='create') view='library'
 }
-const inputs = {files:'Файлы', mic:'Микрофон', youtube:'YouTube'}
-const draft = {code:'UX-01',tags:'лекция',url:'',link:'', files:[]}
+const inputs = {files:'Files', mic:'Microphone', youtube:'YouTube'}
+const draft = {code:'UX-01',tags:'lecture',url:'',link:'', files:[]}
 let view = 'create'
 let source = 'files'
 let oldest = false
@@ -406,25 +406,25 @@ function navButton(key, label, active) {
   return `<button data-action="${key}" class="nav-btn ${active?'active':''}">${icon(key)}${label}</button>`
 }
 function sidebar() {
-  const logo = `<button class="brand" data-action="library">${icon('wave')}ReelText</button>`
-  return `<header class="mobile">${logo}<button class="icon-btn" data-action="menu" aria-label="Меню">${icon('menu')}</button></header>
-   <nav aria-label="Главное меню">${logo}
-    <button class="primary" data-action="create">${icon('plus')}Новая транскрипция</button>
-    ${navButton('library','Транскрипции',['library','record','create'].includes(view))}
-    ${navButton('notes','Заметки',['notes','compose','note'].includes(view))}
-    ${navButton('processing','Обработка<span class="count" id="job-links">'+jobCount()+'</span>',view==='processing')}
-    ${navButton('download','Скачать с YouTube',view==='download')}
+  const logo = `<button class="brand" data-action="library">${icon('wave')}Gist</button>`
+  return `<header class="mobile">${logo}<button class="icon-btn" data-action="menu" aria-label="Menu">${icon('menu')}</button></header>
+   <nav aria-label="Main menu">${logo}
+    <button class="primary" data-action="create">${icon('plus')}New transcript</button>
+    ${navButton('library','Transcripts',['library','record','create'].includes(view))}
+    ${navButton('notes','Notes',['notes','compose','note'].includes(view))}
+    ${navButton('processing','Processing<span class="count" id="job-links">'+jobCount()+'</span>',view==='processing')}
+    ${navButton('download','Download from YouTube',view==='download')}
     <hr>
-    <button class="nav-btn find" id="browse" aria-haspopup="listbox" aria-label="Все курсы" aria-expanded="false" data-action="picker">
-      ${icon('search')}Все курсы<span class="count">${courses().length}</span>
+    <button class="nav-btn find" id="browse" aria-haspopup="listbox" aria-label="All courses" aria-expanded="false" data-action="picker">
+      ${icon('search')}All courses<span class="count">${courses().length}</span>
     </button>
-    <h2>Недавние курсы</h2>
+    <h2>Recent courses</h2>
     ${recent.map(code=>`<button data-action="filter" data-code="${esc(code)}" class="nav-btn course-shortcut ${filters.has(code)?'active':''}"><span class="dot ${color(code)}"></span><span class="ellipsis">${esc(code)}</span></button>`).join('')}
-    <hr>${navButton('settings','Настройки',view==='settings')}<div class="demo">Прототип · демоданные</div>
+    <hr>${navButton('settings','Settings',view==='settings')}<div class="demo">Prototype · sample data</div>
    </nav>`
 }
 let popup = null
-const choices = {target:'На устройство', quality:'Лучшее'}
+const choices = {target:'On this device', quality:'Best'}
 function picker(id,label,value) {
   const title = value || choices[id]
   const symbol = id==='course' ? icon('filter') : id==='sort' ? icon('sort') : ''
@@ -474,10 +474,10 @@ function drawOptions() {
     const checked=selected.has(value)
     const custom=id==='code' && !items.includes(value)
     const dot=popup.search && popup.id!=='origin' && value && !custom?`<span class="dot ${color(value)}"></span>`:''
-    const title=custom?'Новый код «'+value+'»':value || 'Все курсы'
+    const title=custom?'New code «'+value+'»':value || 'All courses'
     return `<div class="option" data-index="${i}" id="choice-${i}" role="option" aria-selected="${checked}">
       ${dot}<span class="ellipsis">${esc(title)}</span>${checked?icon('check'):''}</div>`
-  }).join('') || '<div class="empty">Ничего не найдено</div>'
+  }).join('') || '<div class="empty">No results</div>'
   positionMenu()
   const first=filtered.findIndex(value=>selected.has(value))
   highlight(first<0?0:first)
@@ -487,11 +487,11 @@ function showMenu(trigger) {
   if(popup?.trigger===trigger) return hideMenu(true)
   hideMenu()
   const presets={
-    sort:['Сначала новые','Сначала старые'],
-    theme:['Тёмно-синяя','Графит','Слива'],provider:providers,whisper:['Small','Medium','Large v3 Turbo'],
+    sort:['Newest first','Oldest first'],
+    theme:['Midnight','Graphite','Plum'],provider:providers,whisper:['Small','Medium','Large v3 Turbo'],
     prompt:templates.map(t=>t.name),
-    quality:['Лучшее','1080p','720p','480p','360p'],
-    target:['На устройство','На сервер']
+    quality:['Best','1080p','720p','480p','360p'],
+    target:['On this device','On a server']
   }
   const search=!presets[id]
   const items=id==='origin'?records.map(rowLabel):presets[id] || courses()
@@ -509,8 +509,8 @@ function showMenu(trigger) {
   element.className='popup'
   element.style.setProperty('--width',Math.max(search?292:208,trigger.offsetWidth)+'px')
   element.innerHTML=`${search?`<label class="query">${icon('search')}<input role="combobox" aria-controls="choices"
-    aria-expanded="true" aria-autocomplete="list" aria-label="${id==='origin'?'Поиск транскрипции':'Поиск курса'}" autocomplete="off"
-    placeholder="${id==='code'?'Найти или ввести код':id==='origin'?'Название или код курса':'Поиск по коду курса'}"></label>`:''}
+    aria-expanded="true" aria-autocomplete="list" aria-label="${id==='origin'?'Search transcripts':'Search courses'}" autocomplete="off"
+    placeholder="${id==='code'?'Find or enter a code':id==='origin'?'Title or course code':'Search by course code'}"></label>`:''}
     <div class="options" id="choices" tabindex="-1" role="listbox" aria-label="${esc(label)}" ${id==='course'?'aria-multiselectable="true"':''}></div>`
   document.body.append(element)
   const list=element.querySelector('.options')
@@ -552,7 +552,7 @@ function choose(index) {
   }
   if(id==='code') draft.code=value
   if(id==='course' || id==='browse') filterBy(value)
-  if(id==='sort') oldest=value==='Сначала старые'
+  if(id==='sort') oldest=value==='Oldest first'
   if(id==='origin') noteSource=records.find(row=>rowLabel(row)===value)
   if(Object.hasOwn(choices,id)) choices[id]=value
   render()
@@ -582,20 +582,20 @@ document.addEventListener('keydown',event=>{
 function library(inline='') {
   const indices = records.map((_,i)=>i).filter(i=>!filters.size || filters.has(records[i][1]))
   if (oldest) indices.reverse()
-  const summary=filters.size>1?'Выбрано курсов · '+filters.size:[...filters][0] || 'Все курсы'
+  const summary=filters.size>1?'Courses selected · '+filters.size:[...filters][0] || 'All courses'
   return `<section class="library">
-    <h1 class="page-title">Транскрипции</h1>${inline}
+    <h1 class="page-title">Transcripts</h1>${inline}
     <div class="toolbar">
-      ${picker('course','Курс',summary)}
-      ${picker('sort','Сортировка',oldest?'Сначала старые':'Сначала новые')}
+      ${picker('course','Course',summary)}
+      ${picker('sort','Sort by',oldest?'Oldest first':'Newest first')}
     </div>
     <div class="table-scroll"><table>
-    <thead><tr><th>Название</th><th>Курс</th><th>Раздел</th><th>Порядок</th><th>Создано</th></tr></thead>
+    <thead><tr><th>Title</th><th>Course</th><th>Section</th><th>Order</th><th>Created</th></tr></thead>
     <tbody>${indices.slice(0,limit).map(i=>{
       const [name,code,section,order,date,type] = records[i]
       return `<tr data-action="record" data-id="${i}"><td><button class="row-link">${icon(type)}${esc(name)}</button></td>
         <td><span class="badge ${color(code)}">${esc(code)}</span></td><td>${section}</td><td>${order}</td><td>${date}</td></tr>`
-    }).join('')}</tbody></table></div>${indices.length>limit?'<button class="secondary more" data-action="more">Показать ещё</button>':''}</section>`
+    }).join('')}</tbody></table></div>${indices.length>limit?'<button class="secondary more" data-action="more">Show more</button>':''}</section>`
 }
 function sources() {
   return `<div class="sources">${Object.keys(inputs).map(key=>`<button data-action="${key}" aria-pressed="${source===key}">${icon(key)}${inputs[key]}</button>`).join('')}</div>`
@@ -604,48 +604,48 @@ function field(key, label, placeholder) {
   return `<label class="stack">${label}<input autocomplete="off" data-key="${key}" value="${esc(draft[key])}" placeholder="${placeholder}"></label>`
 }
 function intake() {
-  if(source==='youtube') return `<div class="intake">${field('url','Ссылка на видео YouTube','https://www.youtube.com/watch?v=…')}
-    <button class="secondary" data-action="example">Подставить пример</button></div>`
+  if(source==='youtube') return `<div class="intake">${field('url','YouTube video link','https://www.youtube.com/watch?v=…')}
+    <button class="secondary" data-action="example">Use example</button></div>`
   if(source==='mic') return `<div class="intake"><div class="capture">${icon('mic')}
-    <strong>${recording?'Идёт запись · демо':'Запись с микрофона'}</strong>
-    <small>Демонстрация без доступа к микрофону</small>
+    <strong>${recording?'Recording · demo':'Microphone recording'}</strong>
+    <small>Demo without microphone access</small>
   </div></div>`
   return `<div class="intake">
-    <button class="drop" data-action="pick">${icon('upload')}<strong>Выберите или перетащите файлы</strong>
-    <span>MP4, M4A, MP3, MOV, OGG, WAV · до 20 ГиБ</span></button>
+    <button class="drop" data-action="pick">${icon('upload')}<strong>Select or drop files</strong>
+    <span>MP4, M4A, MP3, MOV, OGG, WAV · up to 20 GiB</span></button>
     <input id="media" type="file" accept=".mp4,.m4a,.mp3,.mov,.ogg,.wav" multiple hidden>
-    ${draft.files.map((name,i)=>`<div class="file">${esc(name)}<button class="icon-btn" data-action="remove" data-id="${i}" aria-label="Убрать файл">${icon('x')}</button></div>`).join('')}
+    ${draft.files.map((name,i)=>`<div class="file">${esc(name)}<button class="icon-btn" data-action="remove" data-id="${i}" aria-label="Remove file">${icon('x')}</button></div>`).join('')}
     </div>`
 }
 function metadata() {
-  return `<div class="metadata"><div class="stack">Код курса${picker('code','Код курса',draft.code)}</div>${field('tags','Теги','Через запятую')}</div>`
+  return `<div class="metadata"><div class="stack">Course code${picker('code','Course code',draft.code)}</div>${field('tags','Tags','Comma-separated')}</div>`
 }
 function submit() {
-  let label = 'Создать транскрипцию'
-  if(source==='mic') label = recording?'Завершить и отправить':'Начать запись'
-  if(source==='files' && draft.files.length>1) label = 'Создать транскрипции'
-  if(autoNote && source!=='mic') label='Транскрибировать и создать заметку'
+  let label = 'Create transcript'
+  if(source==='mic') label = recording?'Finish and submit':'Start recording'
+  if(source==='files' && draft.files.length>1) label = 'Create transcripts'
+  if(autoNote && source!=='mic') label='Transcribe and create note'
   const action = source==='mic'&&!recording?'start':'submit'
   return `<div class="submit"><span role="alert" class="note"></span>
   <button class="primary" data-action="${action}">${label}${icon('arrowRight')}</button></div>`
 }
 
 const templates=[
- {name:'Краткое содержание',body:'Кратко изложи суть записи, ключевые выводы и примеры. Используй только сведения из транскрипции.'},
- {name:'Конспект лекции',body:'Разбей материал на темы. Объясни ключевые понятия и приведи примеры из записи.'},
- {name:'План действий',body:'Выдели практические шаги и опиши, как проверить результат каждого шага.'}
+ {name:'Summary',body:'Summarize the recording, including key takeaways and examples. Use only information from the transcript.'},
+ {name:'Lecture notes',body:'Organize the material by topic. Explain key concepts and include examples from the recording.'},
+ {name:'Action plan',body:'List practical steps and explain how to verify the result of each one.'}
 ]
 const providers=['OpenAI','Anthropic']
 const models={OpenAI:'gpt-4.1-mini',Anthropic:'claude-sonnet-4-5'}
 const connected={OpenAI:true,Anthropic:false}
 const palette={
- 'Синий':['#99bcff','#2e60be','#1d3459'],
- 'Лавандовый':['#c8b3ff','#7043be','#392855'],
- 'Розовый':['#f4afce','#9d3e6e','#4d263e'],
- 'Янтарный':['#ffca91','#93520f','#4b321f']
+ 'Blue':['#99bcff','#2e60be','#1d3459'],
+ 'Lavender':['#c8b3ff','#7043be','#392855'],
+ 'Pink':['#f4afce','#9d3e6e','#4d263e'],
+ 'Amber':['#ffca91','#93520f','#4b321f']
 }
-let accent='Синий'
-let tab='Внешний вид'
+let accent='Blue'
+let tab='Appearance'
 let autoNote=false
 let defaultTemplate=0
 let editTemplate=0
@@ -654,20 +654,20 @@ let readingNote=0
 let noteSource=records[0]
 const jobs=[]
 const notes=[]
-Object.assign(choices,{theme:'Тёмно-синяя',provider:'OpenAI',prompt:templates[0].name,whisper:'Small'})
+Object.assign(choices,{theme:'Midnight',provider:'OpenAI',prompt:templates[0].name,whisper:'Small'})
 Object.assign(draft,{instruction:'',templateName:templates[0].name,templateBody:templates[0].body})
 function transcript(row){
-  const example= row[0]==='Интервью с дизайнером'
-  if(example) return 'Я начинаю работу с интервью. Сначала прошу человека показать, как он обычно решает свою задачу. Если он открывает сразу пять вкладок, я спрашиваю, зачем ему каждая из них. Именно так мы поняли, что нужно вынести историю заказов на главный экран.'
-  if(row[0]==='Лекция о цвете.m4a') return 'Цвет помогает отделить главное от второстепенного. Возьмите два близких оттенка и посмотрите, как меняется контраст на тёмном фоне. Затем переведите макет в оттенки серого и проверьте, остались ли различимыми кнопки.'
-  return 'Композиция начинается с вопроса о том, что зритель должен увидеть первым. Попробуйте посмотреть на афишу с расстояния нескольких метров. Если дата концерта, имя исполнителя и адрес площадки набраны одинаково, взгляд будет блуждать между тремя строками. Выберите главный элемент, увеличьте его размер и оставьте вокруг свободное пространство. Затем уменьшите афишу до размера миниатюры и проверьте, сохранилась ли иерархия.'
+  const example= row[0]==='Designer interview'
+  if(example) return 'I start with an interview and ask the person to show how they usually do the task. If they open five tabs, I ask what each one does. That is how we found that order history belonged on the main screen.'
+  if(row[0]==='Color lecture.m4a') return 'Color helps establish a visual hierarchy. Compare two similar shades against a dark background, then convert the design to grayscale and check whether you can still distinguish the buttons.'
+  return 'Start by deciding what the viewer should see first. Look at a poster from several meters away. If the date, artist, and venue look the same, they compete for attention. Make the most important element larger and give it room. Shrink the poster to thumbnail size to check whether the hierarchy still reads.'
 }
 function exampleNote(job){
-  if(job.row[0]==='Интервью с дизайнером') return 'Наблюдение за реальной работой помогает найти лишние действия. В интервью дизайнер заметил, что пользователь открывает пять вкладок, и вынес историю заказов на главный экран.'
-  if(job.row[0]==='Лекция о цвете.m4a') return 'Цвет задаёт визуальную иерархию. Проверьте контраст близких оттенков на тёмном фоне и различимость кнопок в градациях серого.'
-  if(job.prompt==='План действий') return '1. Выберите главный элемент афиши.\n2. Увеличьте его и добавьте свободное пространство.\n3. Уменьшите макет и проверьте, сохранился ли акцент.'
-  if(job.prompt==='Конспект лекции') return 'Визуальная иерархия\nРазмер и свободное пространство помогают направить взгляд.\n\nПример с афишей\nКогда три строки одинаково заметны, взгляд блуждает между ними.\n\nПроверка\nУменьшите афишу до миниатюры и найдите главный элемент.'
-  return 'В ролике разбирают, как направить внимание зрителя. На примере концертной афиши автор показывает, почему одинаковый размер трёх строк мешает быстро прочитать главное. Решение — выбрать один акцент, увеличить его и добавить вокруг воздух. Проверить результат можно на миниатюре.'
+  if(job.row[0]==='Designer interview') return 'Observing someone at work reveals unnecessary steps. The designer saw a user opening five tabs and moved order history to the main screen.'
+  if(job.row[0]==='Color lecture.m4a') return 'Color sets the visual hierarchy. Check the contrast of similar shades on a dark background and see whether the buttons remain distinct in grayscale.'
+  if(job.prompt==='Action plan') return '1. Choose the main element on the poster.\n2. Make it larger and give it room.\n3. Shrink the design and check whether the focus holds.'
+  if(job.prompt==='Lecture notes') return 'Visual hierarchy\nSize and spacing guide the eye.\n\nPoster example\nWhen three lines are equally prominent, they compete for attention.\n\nCheck\nShrink the poster to a thumbnail and find its main element.'
+  return 'The video uses a concert poster to show how to direct attention. Equal sizing makes three lines compete. Choose one focal point, enlarge it, and give it room. Check the result at thumbnail size.'
 }
 function pickField(id,title,value){
   return `<div class="stack">${title}${picker(id,title,value)}</div>`
@@ -680,27 +680,27 @@ function toggle(action,label,on){
 }
 function configLine(){
   const p=choices.provider
-  return `<div class="line"><small>Текст уйдёт в ${p} · ${esc(models[p])} при реальном запуске</small>
-    <button class="link" data-action="provider-settings">${connected[p]?'Настроить модель':'Настроить ключ'}</button></div>`
+  return `<div class="line"><small>The transcript will be sent to ${p} · ${esc(models[p])} in the app</small>
+    <button class="link" data-action="provider-settings">${connected[p]?'Configure model':'Set up API key'}</button></div>`
 }
 function noteFields(){
-  return `<div class="flow">${pickField('prompt','Промпт')}
-    ${area('instruction','Дополнительный запрос · необязательно','Например, выдели три главные мысли и приведи примеры')}
+  return `<div class="flow">${pickField('prompt','Prompt')}
+    ${area('instruction','Additional instructions · optional','For example, list the three main points with examples')}
     ${configLine()}</div>`
 }
 function copyButton(){
-  return `<button class="secondary" data-action="copy">${icon('copy')}Скопировать текст</button>`
+  return `<button class="secondary" data-action="copy">${icon('copy')}Copy text</button>`
 }
 async function copyText(control){
   const el=document.querySelector('.reading')
   try {
     await navigator.clipboard.writeText(el.textContent)
-    control.textContent='Скопировано'
-    setTimeout(()=>{if(control.isConnected)control.innerHTML=icon('copy')+'Скопировать текст'},1900)
+    control.textContent='Copied'
+    setTimeout(()=>{if(control.isConnected)control.innerHTML=icon('copy')+'Copy text'},1900)
   } catch {
     const selection=window.getSelection()
     selection.selectAllChildren(el)
-    control.textContent='Текст выделен · нажмите ⌘C'
+    control.textContent='Text selected · press ⌘C'
   }
 }
 function noteList(list){
@@ -712,49 +712,49 @@ function noteList(list){
 function record(){
   const row=records[current]
   const linked=notes.filter(n=>n.row===row)
-  return `<section class="window"><button class="back" data-action="library">${icon('arrowLeft')}Транскрипции</button>
+  return `<section class="window"><button class="back" data-action="library">${icon('arrowLeft')}Transcripts</button>
     <h1 class="page-title">${esc(row[0])}</h1>
     <div class="flow">
     <div class="line"><span class="badge ${color(row[1])}">${esc(row[1])}</span>
-      <div class="line start">${copyButton()}<button class="primary" data-action="compose">${icon('plus')}Создать заметку</button></div></div>
-    <article class="card flow"><small>Транскрипция · пример текста</small><div class="reading">${esc(transcript(row))}</div></article>
-    ${linked.length?'<h2 class="subheading">Заметки по записи</h2>'+noteList(linked):''}
+      <div class="line start">${copyButton()}<button class="primary" data-action="compose">${icon('plus')}Create note</button></div></div>
+    <article class="card flow"><small>Transcript · sample text</small><div class="reading">${esc(transcript(row))}</div></article>
+    ${linked.length?'<h2 class="subheading">Notes for this transcript</h2>'+noteList(linked):''}
     </div></section>`
 }
 function notesPage(){
   return `<section class="window flow">
-    <div class="line"><h1 class="page-title" style="margin:0">Заметки</h1>
-    <button class="primary" data-action="compose">${icon('plus')}Новая заметка</button></div>
-    ${notes.length?noteList(notes):'<p class="muted">Выберите готовую транскрипцию, чтобы получить первую заметку.</p>'}
+    <div class="line"><h1 class="page-title" style="margin:0">Notes</h1>
+    <button class="primary" data-action="compose">${icon('plus')}New note</button></div>
+    ${notes.length?noteList(notes):'<p class="muted">Choose a transcript to create your first note.</p>'}
   </section>`
 }
 function composer(){
   return `<section class="window">
-    <button class="back" data-action="notes">${icon('arrowLeft')}Заметки</button>
-    <h1 class="page-title">Новая заметка</h1>
-    <div class="card flow">${pickField('origin','Транскрипция',rowLabel(noteSource))}
+    <button class="back" data-action="notes">${icon('arrowLeft')}Notes</button>
+    <h1 class="page-title">New note</h1>
+    <div class="card flow">${pickField('origin','Transcript',rowLabel(noteSource))}
       ${noteFields()}<span class="note" role="alert"></span>
-      <button class="primary right" data-action="generate">Создать заметку ${icon('arrowRight')}</button>
+      <button class="primary right" data-action="generate">Create note ${icon('arrowRight')}</button>
     </div></section>`
 }
 function notePage(){
   const item=notes[readingNote]
-  return `<section class="window"><button class="back" data-action="notes">${icon('arrowLeft')}Заметки</button>
+  return `<section class="window"><button class="back" data-action="notes">${icon('arrowLeft')}Notes</button>
     <h1 class="page-title">${esc(item.prompt)}</h1>
     <div class="flow"><div class="line"><button class="link" data-action="record" data-id="${records.indexOf(item.row)}">${icon('library')}${esc(item.row[0])}</button>
     ${copyButton()}</div>
-    <article class="card flow"><small>Пример ответа · ${item.provider} · ${esc(item.model)}</small>
+    <article class="card flow"><small>Sample response · ${item.provider} · ${esc(item.model)}</small>
     <div class="reading">${esc(item.text)}</div></article>
-    ${item.request?`<div><small>Ваш запрос</small><p>${esc(item.request)}</p></div>`:''}
-    <details><summary>Промпт</summary><p>${esc(item.template)}</p></details>
-    <button class="secondary right" data-action="again">Создать ещё одну заметку</button></div></section>`
+    ${item.request?`<div><small>Your request</small><p>${esc(item.request)}</p></div>`:''}
+    <details><summary>Prompt</summary><p>${esc(item.template)}</p></details>
+    <button class="secondary right" data-action="again">Create another note</button></div></section>`
 }
 function rowLabel(row){
   return row[0]+' · '+row[1]+' · '+(records.length-records.indexOf(row))
 }
 function newJob(row,existing,withNote){
-  const steps=existing?[]:[row[5]==='youtube'?'Получение видео':'Подготовка аудио','Распознавание · Whisper']
-  if(withNote) steps.push('Создание заметки')
+  const steps=existing?[]:[row[5]==='youtube'?'Fetching video':'Preparing audio','Transcription · Whisper']
+  if(withNote) steps.push('Generating note')
   const template=templates.find(t=>t.name===choices.prompt)
   const job={row,steps,at:0,stored:existing,provider:choices.provider,model:models[choices.provider],
     request:draft.instruction,prompt:template.name,template:template.body,simulate:withNote && failNext}
@@ -766,16 +766,16 @@ function advance(job){
   const step=job.steps[job.at]
   if(!step) return
   setTimeout(()=>{
-    if(step==='Создание заметки'){
+    if(step==='Generating note'){
       if(!connected[job.provider]||job.simulate){
-        job.error=job.simulate?'Провайдер временно недоступен. Транскрипция сохранена.':'Добавьте ключ для '+job.provider+'. Транскрипция сохранена.'
+        job.error=job.simulate?'Provider temporarily unavailable. The transcript was saved.':'Add an API key for '+job.provider+'. Transcript saved.'
         job.simulate=false
       } else {
         job.text=exampleNote(job)
         notes.unshift(job)
       }
     }
-    if(step.startsWith('Распознавание')){
+    if(step.startsWith('Transcription')){
       const active=records[current]
       records.unshift(job.row)
       if(active) current=records.indexOf(active)
@@ -795,7 +795,7 @@ function advance(job){
       }
     }
     if(!job.error) advance(job)
-  },step==='Создание заметки'?3000:1900)
+  },step==='Generating note'?3000:1900)
 }
 function jobCount(){
   const errors=jobs.filter(j=>j.error).length
@@ -803,20 +803,20 @@ function jobCount(){
   return errors?'! '+errors:active?String(active):''
 }
 function processing(){
-  return `<section class="window"><h1 class="page-title">Обработка</h1><div class="flow" aria-live="polite">
-    ${jobs.length?'':'<p class="muted">Здесь появятся этапы обработки записей и заметок.</p>'}
+  return `<section class="window"><h1 class="page-title">Processing</h1><div class="flow" aria-live="polite">
+    ${jobs.length?'':'<p class="muted">Progress for transcriptions and notes appears here.</p>'}
     ${jobs.map((j,i)=>`<article class="card flow">
-      <div class="line"><strong>${esc(j.row[0])}</strong><small>${j.error?'Ошибка':j.at===j.steps.length?'Готово':'Шаг '+(j.at+1)+' из '+j.steps.length}</small></div>
+      <div class="line"><strong>${esc(j.row[0])}</strong><small>${j.error?'Failed':j.at===j.steps.length?'Done':'Step '+(j.at+1)+' of '+j.steps.length}</small></div>
       <div class="stages">${j.steps.map((name,k)=>{
         const state=k<j.at?'done':k>j.at?'pending':j.error?'failed':'live'
         return `<span class="stage ${state}"><b>${state==='done'?'✓':state==='failed'?'!':k+1}</b>${name}</span>`
       }).join('')}</div>
-      ${j.steps.includes('Создание заметки')?`<small>${esc(j.prompt)} · ${j.provider} · ${esc(j.model)}</small>`:''}
+      ${j.steps.includes('Generating note')?`<small>${esc(j.prompt)} · ${j.provider} · ${esc(j.model)}</small>`:''}
       ${j.error?`<p class="error">${j.error}</p>`:''}
       <div class="line start">
-      ${j.stored?`<button class="link" data-action="record" data-id="${records.indexOf(j.row)}">Открыть транскрипцию</button>`:''}
-      ${j.error?`<button class="secondary" data-action="provider-settings" data-provider="${j.provider}">Настройки</button><button class="primary" data-action="retry" data-id="${i}">Повторить создание заметки</button>`:''}
-      ${j.text?`<button class="primary" data-action="open-note" data-id="${notes.indexOf(j)}">Открыть заметку ${icon('arrowRight')}</button>`:''}
+      ${j.stored?`<button class="link" data-action="record" data-id="${records.indexOf(j.row)}">Open transcript</button>`:''}
+      ${j.error?`<button class="secondary" data-action="provider-settings" data-provider="${j.provider}">Settings</button><button class="primary" data-action="retry" data-id="${i}">Retry generation</button>`:''}
+      ${j.text?`<button class="primary" data-action="open-note" data-id="${notes.indexOf(j)}">Open note ${icon('arrowRight')}</button>`:''}
       </div></article>`).join('')}
     </div></section>`
 }
@@ -829,46 +829,46 @@ function editPrompt(index){
 }
 function settingsBody(){
   const p=choices.provider
-  if(tab==='Внешний вид') return `${pickField('theme','Тема')}
-    <div class="stack">Цвет акцента<div class="palette">${Object.keys(palette).map(name=>`<button aria-pressed="${name===accent}" data-action="accent" data-color="${name}"><i style="--color:${palette[name][0]}"></i>${name}</button>`).join('')}</div></div>`
-  if(tab==='Распознавание') return `<h2 class="subheading">Whisper на Mac</h2>${pickField('whisper','Модель для локального распознавания')}
-    <small>Пример настройки. В приложении модель нужно будет загрузить один раз. Для записи с микрофона и локальных файлов интернет после этого не понадобится.</small>`
-  if(tab==='Провайдер') return `<div class="grid2">${pickField('provider','Облачный провайдер')}
-    <label class="stack">Модель<input data-key="model" value="${esc(models[p])}"></label></div>
-    <div class="line"><div class="stack">Ключ API · ${p}<strong>${connected[p]?'•••••••• · демо':'Ключ не задан'}</strong></div>
-    <button class="secondary" data-action="key">${connected[p]?'Удалить демо-ключ':'Добавить демо-ключ'}</button></div>
-    <div class="line"><button class="secondary" data-action="probe">Проверить подключение · демо</button>
+  if(tab==='Appearance') return `${pickField('theme','Theme')}
+    <div class="stack">Accent color<div class="palette">${Object.keys(palette).map(name=>`<button aria-pressed="${name===accent}" data-action="accent" data-color="${name}"><i style="--color:${palette[name][0]}"></i>${name}</button>`).join('')}</div></div>`
+  if(tab==='Transcription') return `<h2 class="subheading">Whisper on your Mac</h2>${pickField('whisper','Local transcription model')}
+    <small>Download the model once to transcribe microphone recordings and local files offline in the app.</small>`
+  if(tab==='Provider') return `<div class="grid2">${pickField('provider','Cloud provider')}
+    <label class="stack">Model<input data-key="model" value="${esc(models[p])}"></label></div>
+    <div class="line"><div class="stack">API key · ${p}<strong>${connected[p]?'•••••••• · demo':'No key configured'}</strong></div>
+    <button class="secondary" data-action="key">${connected[p]?'Remove demo key':'Add demo key'}</button></div>
+    <div class="line"><button class="secondary" data-action="probe">Check connection · demo</button>
     <span role="status" id="probe"></span></div>
-    <small>В прототипе нет сетевых запросов. В приложении ключ будет храниться в Связке ключей macOS.</small>
-    ${toggle('simulate','Показать сбой при следующем создании заметки',failNext)}
-    ${jobs.some(j=>j.error)?'<button class="link right" data-action="processing">Вернуться к обработке →</button>':''}`
-  return `<div class="line"><h2 class="subheading">Мои промпты</h2><button class="secondary" data-action="new-template">${icon('plus')}Новый промпт</button></div>
+    <small>The prototype runs offline. The app stores the key in macOS Keychain.</small>
+    ${toggle('simulate','Simulate a failure on the next note',failNext)}
+    ${jobs.some(j=>j.error)?'<button class="link right" data-action="processing">Back to processing →</button>':''}`
+  return `<div class="line"><h2 class="subheading">My prompts</h2><button class="secondary" data-action="new-template">${icon('plus')}New prompt</button></div>
     <div class="palette">${templates.map((t,i)=>`<button data-action="edit-template" data-id="${i}" aria-pressed="${i===editTemplate}">${esc(t.name)}${i===defaultTemplate?' ★':''}</button>`).join('')}</div>
-    ${field('templateName','Название','Название промпта')}
-    ${area('templateBody','Инструкция для модели','Что подготовить по транскрипции?')}
+    ${field('templateName','Title','Prompt title')}
+    ${area('templateBody','Model instructions','What should the model produce from the transcript?')}
     <div class="line">
-    ${editTemplate===defaultTemplate?'<small>★ Используется по умолчанию</small>':templates[editTemplate]?'<button class="link" data-action="default">Сделать основным</button><button class="link" data-action="delete-template">Удалить</button>':''}
-    <button class="primary" data-action="save-template">Сохранить промпт</button></div>`
+    ${editTemplate===defaultTemplate?'<small>★ Default prompt</small>':templates[editTemplate]?'<button class="link" data-action="default">Make default</button><button class="link" data-action="delete-template">Delete</button>':''}
+    <button class="primary" data-action="save-template">Save prompt</button></div>`
 }
 function settings(){
-  return `<section class="window"><h1 class="page-title">Настройки</h1>
-   <div class="tabs">${['Внешний вид','Распознавание','Провайдер','Промпты'].map(name=>`<button class="${name===tab?'active':''}" data-action="tab" data-tab="${name}">${name}</button>`).join('')}</div>
+  return `<section class="window"><h1 class="page-title">Settings</h1>
+   <div class="tabs">${['Appearance','Transcription','Provider','Prompts'].map(name=>`<button class="${name===tab?'active':''}" data-action="tab" data-tab="${name}">${name}</button>`).join('')}</div>
    <div class="card flow">${settingsBody()}<span role="alert" class="note"></span></div>
-   <p class="muted" style="margin-top:16px">Демонстрационные настройки действуют до перезагрузки страницы.</p></section>`
+   <p class="muted" style="margin-top:16px">Demo settings last until the page reloads.</p></section>`
 }
 function saveTemplate(){
   const name=draft.templateName.trim(),body=draft.templateBody.trim()
-  if(!name||!body) return warn('Заполните название и инструкцию.')
-  if(templates.some((t,i)=>i!==editTemplate&&t.name===name)) return warn('Такой промпт уже есть.')
+  if(!name||!body) return warn('Enter a title and instructions.')
+  if(templates.some((t,i)=>i!==editTemplate&&t.name===name)) return warn('A prompt already uses this title.')
   if(choices.prompt===templates[editTemplate]?.name) choices.prompt=name
   templates[editTemplate]={name,body}
   render()
-  document.querySelector('.note').textContent='Промпт сохранён'
+  document.querySelector('.note').textContent='Prompt saved'
 }
 function ready(){
   const p=choices.provider
   if(!connected[p]||!models[p].trim()){
-    warn('В настройках укажите модель и добавьте демо-ключ для '+p+'.')
+    warn('In Settings, select a model and add a demo key for '+p+'.')
     return false
   }
   return true
@@ -876,15 +876,15 @@ function ready(){
 
 function download() {
   const audio = mode==='audio'
-  return `<section class="result"><h1 class="page-title">Скачать с YouTube</h1>
+  return `<section class="result"><h1 class="page-title">Download from YouTube</h1>
    <div class="sources" style="grid-template-columns:1fr 1fr">
-     <button data-action="audio" aria-pressed="${audio}">${icon('audio')}Аудио MP3</button>
-     <button data-action="video" aria-pressed="${!audio}">${icon('youtube')}Видео</button>
+     <button data-action="audio" aria-pressed="${audio}">${icon('audio')}MP3 audio</button>
+     <button data-action="video" aria-pressed="${!audio}">${icon('youtube')}Video</button>
    </div>
-   ${field('link',audio?'Ссылка на видео или плейлист':'Ссылка на видео','https://www.youtube.com/…')}
-   <div class="stack">${audio?'Куда сохранить':'Качество'}
-   ${audio?picker('target','Куда сохранить'):picker('quality','Качество')}</div>
-   <button class="primary" data-action="demo">${icon('download')}${audio?'Скачать аудио':'Скачать видео'}</button>
+   ${field('link',audio?'Video or playlist link':'Video link','https://www.youtube.com/…')}
+   <div class="stack">${audio?'Save to':'Quality'}
+   ${audio?picker('target','Save to'):picker('quality','Quality')}</div>
+   <button class="primary" data-action="demo">${icon('download')}${audio?'Download audio':'Download video'}</button>
    <p role="alert" class="note"></p></section>`
 }
 function render() {
@@ -904,23 +904,23 @@ function warn(text) {
 function addFiles(files) {
   const items = Array.from(files)
   if(items.some(file=>file.size>20*1024**3 || !/\.(mp4|m4a|mp3|mov|ogg|wav)$/i.test(file.name))){
-    return warn('Проверьте размер и формат файлов.')
+    return warn('Check the file sizes and formats.')
   }
   draft.files.push(...items.map(file=>file.name))
   render()
 }
 function submitDemo(start) {
   const code=draft.code.trim()
-  if(!code || !draft.tags.split(',').some(t=>t.trim())) return warn('Укажите код курса и хотя бы один тег.')
+  if(!code || !draft.tags.split(',').some(t=>t.trim())) return warn('Enter a course code and at least one tag.')
   if(autoNote && !ready()) return
   if(start) {
     recording=true
     return render()
   }
-  if(source==='files' && !draft.files.length) return warn('Сначала выберите файлы.')
-  if(source==='youtube' && !draft.url.trim()) return warn('Вставьте ссылку на видео.')
-  const names = source==='files'?draft.files:[source==='mic'?'Запись с микрофона':'Видео с YouTube']
-  for(const name of names) newJob([name,code,'—','—','Только что',source],false,autoNote)
+  if(source==='files' && !draft.files.length) return warn('Select files first.')
+  if(source==='youtube' && !draft.url.trim()) return warn('Paste a video link.')
+  const names = source==='files'?draft.files:[source==='mic'?'Microphone recording':'YouTube video']
+  for(const name of names) newJob([name,code,'—','—','Just now',source],false,autoNote)
   autoNote=false
   draft.instruction=''
   if(source==='files') draft.files=[]
@@ -976,12 +976,12 @@ app.addEventListener('click',event=>{
       advance(jobs[id]);break
     case 'provider-settings':
       if(control.dataset.provider) choices.provider=control.dataset.provider
-      tab='Провайдер';view='settings';break
+      tab='Provider';view='settings';break
     case 'tab':tab=control.dataset.tab;break
     case 'accent':accent=control.dataset.color;break
     case 'simulate':failNext=!failNext;break
     case 'probe':
-      document.querySelector('#probe').textContent=connected[choices.provider]&&models[choices.provider].trim()?'Демо · подключено':'Укажите модель и ключ'
+      document.querySelector('#probe').textContent=connected[choices.provider]&&models[choices.provider].trim()?'Demo · connected':'Select a model and enter a key'
       return
     case 'key':connected[choices.provider]=!connected[choices.provider];break
     case 'new-template':editPrompt(templates.length);break
@@ -1011,7 +1011,7 @@ app.addEventListener('click',event=>{
       break
     case 'download': view='download';break
     case 'audio': case 'video': mode=action;break
-    case 'demo': return warn(draft.link.trim()?'Демонстрация завершена. Файл не скачивается.':'Вставьте ссылку на YouTube.')
+    case 'demo': return warn(draft.link.trim()?'Demo complete.':'Paste a YouTube link.')
     case 'pick': return document.querySelector('#media').click()
     case 'remove': draft.files.splice(Number(id),1);break
     case 'example': draft.url='https://youtu.be/aqz-KE-bpKQ';break

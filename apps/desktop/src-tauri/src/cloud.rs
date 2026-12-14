@@ -13,16 +13,19 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 type Result<T> = std::result::Result<T, &'static str>;
-const AUTH: &str = "HTTP 401 · Провайдер не принял ключ API. Проверьте ключ и срок его действия.";
-const FORBIDDEN: &str = "HTTP 403 · Доступ запрещён. Проверьте статус ключа, разрешённые модели и ограничения по IP у провайдера.";
-const LIMIT: &str = "Достигнут лимит запросов. Проверьте квоту или повторите позже.";
-const TIMEOUT: &str = "Время ожидания истекло. Проверьте соединение.";
-const NETWORK: &str = "Нет соединения с провайдером. Проверьте интернет.";
-const EMPTY: &str = "Провайдер вернул пустой или непонятный ответ.";
-const CONTEXT: &str = "Текст превышает контекст модели. Выберите модель с большим контекстом.";
-const MODEL: &str = "Проверьте выбранный профиль и ID модели в настройках.";
-const REJECTED: &str = "Провайдер не принял запрос. Проверьте модель и настройки.";
-const TEST_PROMPT: &str = "Ответь одним словом OK.";
+const AUTH: &str =
+    "HTTP 401 · The provider rejected the API key. Check that the key is correct and active.";
+const FORBIDDEN: &str =
+    "HTTP 403 · Access denied. Check the key status, allowed models, and IP restrictions.";
+const LIMIT: &str = "Request limit reached. Check your quota or try again later.";
+const TIMEOUT: &str = "The request timed out. Check your connection.";
+const NETWORK: &str = "Could not connect to the provider. Check your internet connection.";
+const EMPTY: &str = "The provider returned an empty or invalid response.";
+const CONTEXT: &str =
+    "The input exceeds the context window. Select a model with a larger context window.";
+const MODEL: &str = "Check the selected profile and model ID in Settings.";
+const REJECTED: &str = "The provider rejected the request. Check the model and settings.";
+const TEST_PROMPT: &str = "Reply with only the word OK.";
 
 fn transport(e: reqwest::Error) -> &'static str {
     if e.is_timeout() { TIMEOUT } else { NETWORK }
@@ -49,31 +52,31 @@ fn response(client: &Client, request: Request) -> Result<Value> {
             let reason = data["error"].to_string().to_lowercase();
             return Err(
                 if reason.contains("management") || reason.contains("управлен") {
-                    "HTTP 403 · Для генерации нужен ключ API вместо ключа управления."
+                    "HTTP 403 · Use an API key with generation access."
                 } else if reason.contains("whitelist")
                     || reason.contains("ip address")
                     || reason.contains("ip-адрес")
                 {
-                    "HTTP 403 · Проверьте разрешённые IP-адреса ключа."
+                    "HTTP 403 · Check the IP addresses allowed for this key."
                 } else if reason.contains("paused") || reason.contains("пауз") {
-                    "HTTP 403 · Возобновите действие ключа у провайдера."
+                    "HTTP 403 · Reactivate the key with your provider."
                 } else if reason.contains("model")
                     && (reason.contains("not allowed") || reason.contains("не разреш"))
                 {
-                    "HTTP 403 · Разрешите эту модель в настройках ключа."
+                    "HTTP 403 · Allow this model in the key settings."
                 } else if reason.contains("provider_error") {
-                    "HTTP 403 · Запрос отклонён поставщиком модели. Проверьте доступ к модели."
+                    "HTTP 403 · The model provider rejected the request. Check model access."
                 } else {
                     FORBIDDEN
                 },
             );
         }
-        402 => return Err("Проверьте баланс и бюджет ключа у провайдера."),
+        402 => return Err("Check the balance and budget for this key with your provider."),
         404 => return Err(MODEL),
         408 | 504 => return Err(TIMEOUT),
         413 => return Err(CONTEXT),
         429 => return Err(LIMIT),
-        500..=599 => return Err("Провайдер временно недоступен. Повторите позже."),
+        500..=599 => return Err("The provider is temporarily unavailable. Try again later."),
         200..=299 | 400 | 422 => (),
         _ => return Err(REJECTED),
     }
@@ -178,7 +181,7 @@ impl<'a> Adapter<'a> {
         limit: u32,
     ) -> Result<Request> {
         if template.trim().is_empty() || transcript.trim().is_empty() {
-            return Err("Для запроса нужны промпт и текст.");
+            return Err("Enter a prompt and select a transcript.");
         }
         let mut system = template.to_owned();
         if !instruction.trim().is_empty() {
@@ -215,7 +218,7 @@ impl<'a> Adapter<'a> {
         match stop.as_str() {
             Some("model_context_window_exceeded") => return Err(CONTEXT),
             Some("length" | "max_tokens") => {
-                return Err("Ответ не поместился в лимит. Выберите другую модель.");
+                return Err("The response reached the output limit. Select another model.");
             }
             Some("refusal" | "content_filter") => return Err(REJECTED),
             _ => (),
@@ -426,10 +429,10 @@ impl Adapter<'_> {
         let data = response(http, request)?;
         match &data["allowed_models"] {
             Value::Array(models) if !models.iter().any(|id| id == self.model) => Err(
-                "Ключ AITUNNEL ограничен списком моделей. Добавьте выбранный ID в разрешённые модели ключа.",
+                "The AITUNNEL key limits model access. Add the selected model ID to the key's allowed list.",
             ),
             Value::Array(_) | Value::Null if data.get("allowed_models").is_some() => Ok(()),
-            _ => Err("Не удалось проверить разрешённые модели ключа AITUNNEL."),
+            _ => Err("Could not check the models allowed for the AITUNNEL key."),
         }
     }
 }

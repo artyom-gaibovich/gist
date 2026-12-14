@@ -91,14 +91,14 @@ bun run tauri dev
 
 Tauri starts Vite on port 1420 and opens the native window. A separate server is unnecessary. Use `bun run build` inside `apps/desktop` to compile the frontend on its own. Run `openspec validate --all --strict` from the repository root if you change the specs.
 
-See the [desktop guide](docs/desktop/README.md), [project map](AGENTS.md), and [OpenSpec requirements](openspec/specs/) for more detail.
+See the [project map](AGENTS.md) for code entry points and the [OpenSpec requirements](openspec/specs/) for expected behavior.
 
 ## Builds and releases
 
 From `apps/desktop`, run `YT_DLP="$HOME/.local/bin/yt-dlp" ./package-mac.sh` after installing the dependencies above. The script stages and checks the helpers, then writes an ad hoc DMG and its SHA-256 checksum under `src-tauri/target/release/bundle/dmg/`.
 
-For preview releases, verify the DMG and include the checksum and license materials for the exact bundled dependencies. See the [release guide](docs/desktop/release.md) and [desktop build skill](.agents/skills/desktop-build/SKILL.md).
+For preview releases, verify the DMG and include the checksum and license materials for the exact bundled dependencies. Follow the [macOS release workflow](.agents/skills/desktop-build/SKILL.md#publish-a-macos-release).
 
 ## License
 
-Gist's source code and documentation are licensed under the [MIT License](LICENSE). Bundled tools and downloaded models are covered by their respective licenses. See the [redistribution checklist](docs/desktop/release.md#review-redistribution-rights) for third-party notices and corresponding source.
+Gist's source code and documentation are licensed under the [MIT License](LICENSE). Bundled tools and downloaded models are covered by their respective licenses. See the [redistribution checklist](.agents/skills/desktop-build/SKILL.md#review-redistribution-rights) for third-party notices and corresponding source.

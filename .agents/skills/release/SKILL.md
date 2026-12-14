@@ -18,6 +18,8 @@ license: MIT
 
 # Release
 
+For Gist, follow the [macOS release workflow](../desktop-build/SKILL.md#publish-a-macos-release). Use the CI-driven workflow below for projects with an automated release pipeline.
+
 Cut a GitHub release from a bump keyword (`major` / `minor` / `patch`, optionally
 `beta`, or `stable`), with an explicit version number as escape hatch. The skill
 hardcodes nothing. It detects the repo, build command and CI behavior, with

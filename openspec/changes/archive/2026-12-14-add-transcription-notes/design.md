@@ -2,7 +2,7 @@
 
 ## Context
 
-The pinned browser and Nest snapshots described in docs/reverse-engineering/system-overview.md use PostgreSQL, server-side Whisper and process-local YouTube status. This repository contains the English baseline and traceability material only. T05 hides speech even though the read API exposes segments. T06 formats a prompt with incompatible client and service fields (I4). It never calls a model.
+The legacy web client used a separate Nest service with PostgreSQL, server-side Whisper and in-memory YouTube status. Its transcription detail hid speech even though the read API exposed segments. Its prompt action formatted text without calling a model.
 
 ## Goals / Non-Goals
 

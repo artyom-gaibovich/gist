@@ -2,7 +2,7 @@
 
 ## 1. Mac development environment
 
-- [x] 1.1 Follow docs/desktop/README.md to prepare the toolchain. Verify the Rust target, Bun and media executables and record tested versions.
+- [x] 1.1 Follow the local development guide in the root README to prepare the toolchain. Verify the Rust target, Bun and media executables and record tested versions.
 - [x] 1.2 Build whisper.cpp and run the short Russian fixture twice, once offline. Check that the JSON contains ordered, nonempty speech with timestamps.
 - [x] 1.3 Scaffold the Tauri 2 and React TypeScript app in apps/desktop, commit lockfiles and confirm the dev window opens on Mac.
 
@@ -13,7 +13,7 @@
 - [x] 2.3 Implement local file selection, format and size validation, course and tags, FFmpeg conversion and local recognition. Verify a Russian file reaches the library offline and empty speech produces an actionable error.
 - [x] 2.4 Display full text and copy it only after a successful clipboard write. Test order, empty and malformed records, permission denial and manual selection on the Mac.
 - [x] 2.5 Document the first-run model installation and verify the saved transcript survives an app restart.
-- [x] 2.6 For the existing browser detail surface, locate the pinned client from docs/reverse-engineering/progress.md and implement T05 with its current record API. Verify textOnly and raw shapes, prompt preparation and clipboard failure in that client.
+- [x] 2.6 Implement T05 in the legacy browser detail surface with its existing record API. Verify textOnly and raw shapes, prompt preparation and clipboard failure in that client.
 
 ## 3. Workspace and input sources
 

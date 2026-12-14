@@ -10,8 +10,9 @@ unsafe extern "C" {
     fn reel_start(path: *const c_char) -> i32;
     fn reel_stop() -> i32;
 }
-const DEVICE: &str = "Запись не удалась. Проверьте устройство ввода и запишите речь заново.";
-const ACCESS: &str = "Нет доступа к микрофону. Разрешите его в Системных настройках → Конфиденциальность и безопасность → Микрофон.";
+const DEVICE: &str = "Recording failed. Check your input device and record again.";
+const ACCESS: &str =
+    "Enable microphone access in System Settings → Privacy & Security → Microphone.";
 
 #[tauri::command]
 pub async fn start_recording(
@@ -21,16 +22,16 @@ pub async fn start_recording(
     model: Model,
 ) -> Result<(), &'static str> {
     if course.trim().is_empty() || tags.iter().all(|t| t.trim().is_empty()) {
-        return Err("Укажите курс и хотя бы один тег.");
+        return Err("Enter a course and at least one tag.");
     }
     let dir = data.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let mut capture = CAPTURE.lock().map_err(|_| DEVICE)?;
         if capture.is_some() {
-            return Err("Запись уже идёт.");
+            return Err("A recording is already in progress.");
         }
         if model.status(&dir) != "ready" {
-            return Err("Сначала скачайте модель.");
+            return Err("Download a model first.");
         }
         let folder = dir.join("recordings");
         std::fs::create_dir_all(&folder).map_err(|_| STORAGE)?;

@@ -1,4 +1,5 @@
 schema: spec-driven
 context: |
-  Gist is a single product. The English baseline records observed behavior.
-  See docs/reverse-engineering/traceability.md for sources and integration gaps.
+  Gist is an Apple Silicon macOS app for local transcription and optional cloud notes.
+  Desktop behavior is defined in desktop-workspace, desktop-processing and transcription-notes.
+  Transcription and YouTube specs also document inherited web contracts.

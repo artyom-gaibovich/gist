@@ -26,7 +26,7 @@ async fn model_status(
     let path = data.0.clone();
     tauri::async_runtime::spawn_blocking(move || model.status(&path))
         .await
-        .map_err(|_| "Не удалось проверить модель.")
+        .map_err(|_| "Could not verify the model.")
 }
 
 #[tauri::command]
@@ -42,13 +42,13 @@ async fn install_model(
         })
     })
     .await
-    .map_err(|_| "Не удалось установить модель.")?
+    .map_err(|_| "Could not install the model.")?
 }
 
 #[tauri::command]
 async fn pick_files() -> Result<Vec<PathBuf>, String> {
     let paths = rfd::AsyncFileDialog::new()
-        .add_filter("Аудио и видео", media::EXTENSIONS)
+        .add_filter("Audio and video", media::EXTENSIONS)
         .pick_files()
         .await
         .unwrap_or_default()
@@ -115,5 +115,5 @@ pub fn run() {
             transcript
         ])
         .run(tauri::generate_context!())
-        .expect("Не удалось запустить Gist");
+        .expect("Could not launch Gist");
 }

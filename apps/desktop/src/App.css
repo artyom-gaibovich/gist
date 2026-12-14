@@ -177,10 +177,10 @@ aside .trigger { width: 100%; border: 0; background: transparent; font-size: 16p
 .capture { display: flex; align-items: center; }
 .more { margin: 20px auto; }
 
-:root[data-theme="Графит"] {
+:root[data-theme="Graphite"] {
   --surface: #141519; --panel: #1e2026; --line: #393c45; --rail: #1a1c22; --muted: #b4b6c1;
 }
-:root[data-theme="Слива"] {
+:root[data-theme="Plum"] {
   --surface: #15101e; --panel: #211b2e; --line: #40354e; --rail: #1c1628; --muted: #bdb2d0;
 }
 ::selection { color: white; background: var(--action); }

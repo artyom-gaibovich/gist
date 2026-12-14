@@ -92,17 +92,17 @@ export function Picker({ label, title, options, selected, choose, search, placeh
       }}>
       {search && <input role="combobox" aria-controls={id} aria-expanded="true"
         aria-activedescendant={active} aria-label={label}
-        placeholder={placeholder ?? (create ? "Найти или ввести код" : "Поиск по коду")} value={query}
+        placeholder={placeholder ?? (create ? "Find or enter a code" : "Search by code")} value={query}
         onChange={e => { setQuery(e.target.value); setIndex(0); }} />}
       <div className="options" role={search ? "listbox" : undefined} id={search ? id : undefined}
         aria-multiselectable={multiple} aria-label={label}>
-        {!values.length && <p>Нет совпадений</p>}
+        {!values.length && <p>No matches</p>}
         {values.map((value, i) => {
           const checked = value ? selected.includes(value) : !selected.length;
           return <div id={id + i} key={value} role="option" aria-selected={checked}
             className={index === i ? "highlight" : ""} onMouseDown={e => e.preventDefault()}
             onClick={() => select(value)}>
-            {value ? create && !options.includes(value) ? "Новый курс · " + value : value : "Все курсы"}
+            {value ? create && !options.includes(value) ? "New course · " + value : value : "All courses"}
             {checked && <span>✓</span>}
           </div>;
         })}

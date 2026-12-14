@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 const models = {
-  small: "small · 488 МБ",
-  medium: "medium · 1,53 ГБ",
-  "large-v3-turbo": "large-v3-turbo · 1,62 ГБ",
-  "large-v3": "large-v3 · 3,10 ГБ",
+  small: "small · 488 MB",
+  medium: "medium · 1.53 GB",
+  "large-v3-turbo": "large-v3-turbo · 1.62 GB",
+  "large-v3": "large-v3 · 3.10 GB",
 };
 type Model = keyof typeof models;
 type Status = "checking" | "ready" | "missing" | "corrupt";
@@ -56,7 +56,7 @@ export function ModelSetup({ onReady, busy }: {
   }
 
   return <div className="model">
-    <Picker label="Модель распознавания" title={"Whisper " + models[model]}
+    <Picker label="Transcription model" title={"Whisper " + models[model]}
       options={Object.values(models)} selected={[models[model]]}
       disabled={busy || progress !== undefined} choose={label => {
         const next = (Object.keys(models) as Model[]).find(key => models[key] === label);
@@ -67,20 +67,20 @@ export function ModelSetup({ onReady, busy }: {
         setModel(next);
       }} />
     <div role="status">
-      {status === "checking" ? "Проверяем модель…" :
-       status === "ready" ? "Работает офлайн · Язык определяется автоматически" :
+      {status === "checking" ? "Checking model…" :
+       status === "ready" ? "Works offline · Detects language automatically" :
        progress !== undefined ? <>
          <progress value={progress} max={100} />
-         {progress === 100 ? "Проверяем модель…" : `Загрузка · ${progress}%`}
+         {progress === 100 ? "Checking model…" : `Downloading · ${progress}%`}
        </> : <>
-         <p>{status === "corrupt" ? "Файл повреждён. Скачайте модель заново." :
-           "Скачайте модель один раз. Записи останутся на Mac."}</p>
+         <p>{status === "corrupt" ? "The model file is damaged. Download it again." :
+           "Download the model once. Recordings stay on your Mac."}</p>
          {error && <p role="alert">{error}</p>}
        </>}
     </div>
     {progress === undefined && (status === "missing" || status === "corrupt") &&
       <button className="secondary" type="button" onClick={install}>
-        {error ? "Повторить" : "Скачать модель"}
+        {error ? "Retry" : "Download model"}
       </button>}
   </div>;
 }

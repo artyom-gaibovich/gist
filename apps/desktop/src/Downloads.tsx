@@ -2,7 +2,7 @@ import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Picker } from "./Picker";
 
-const qualities = ["Лучшее", "1080p", "720p", "480p", "360p"];
+const qualities = ["Best", "1080p", "720p", "480p", "360p"];
 
 export function Downloads() {
   const [audio, setAudio] = useState(true);
@@ -23,21 +23,21 @@ export function Downloads() {
     finally { setBusy(false); }
   }
   return <>
-    <h1>Скачать с YouTube</h1>
+    <h1>Download from YouTube</h1>
     <section className="stack">
       <div className="sources">
-        <button disabled={busy} aria-pressed={audio} onClick={() => setAudio(true)}>Аудио MP3</button>
-        <button disabled={busy} aria-pressed={!audio} onClick={() => setAudio(false)}>Видео</button>
+        <button disabled={busy} aria-pressed={audio} onClick={() => setAudio(true)}>MP3 audio</button>
+        <button disabled={busy} aria-pressed={!audio} onClick={() => setAudio(false)}>Video</button>
       </div>
-      <label>Ссылка на одно видео YouTube
+      <label>Link to one YouTube video
         <input disabled={busy} placeholder="https://www.youtube.com/…" value={url} onChange={e => setUrl(e.target.value)} />
       </label>
-      {!audio && <><p>Качество</p>
-        <Picker label="Качество" disabled={busy} options={qualities} selected={[quality]} title={quality} choose={setQuality} />
+      {!audio && <><p>Quality</p>
+        <Picker label="Quality" disabled={busy} options={qualities} selected={[quality]} title={quality} choose={setQuality} />
       </>}
-      <button className="primary" disabled={busy} onClick={save}>{audio ? "Скачать аудио" : "Скачать видео"}</button>
-      {busy && <p role="status">Сохраняем на Mac…</p>}
-      {path && <p role="status">Файл сохранён · {path}</p>}
+      <button className="primary" disabled={busy} onClick={save}>{audio ? "Download audio" : "Download video"}</button>
+      {busy && <p role="status">Saving to your Mac…</p>}
+      {path && <p role="status">File saved · {path}</p>}
       {error && <p role="alert">{error}</p>}
     </section>
   </>;

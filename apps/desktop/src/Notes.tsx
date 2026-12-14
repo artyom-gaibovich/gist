@@ -34,12 +34,12 @@ export function NoteFields({ form, settings }: {form: ReturnType<typeof useNote>
   return <div className="stack note-fields">
     {profile && <>
       <PromptFields items={items} draft={draft} change={change} />
-      <p>Whisper работает на Mac. Текст каждой выбранной записи, промпт и запрос получит {profile.name} · {profile.model} ({profile.url}). Возможна плата за генерацию.</p>
-      {!profile.configured && <p role="alert">Добавьте ключ API.</p>}
-      {!profile.model && <p role="alert">Выберите модель.</p>}
+      <p>Whisper runs on your Mac. Each selected transcript, prompt, and request will be sent to {profile.name} · {profile.model} ({profile.url}). The provider may charge for generation.</p>
+      {!profile.configured && <p role="alert">Add an API key.</p>}
+      {!profile.model && <p role="alert">Select a model.</p>}
     </>}
     {error && <p role="alert">{error}</p>}
-    <button className="back" type="button" onClick={settings}>Настройки провайдера →</button>
+    <button className="back" type="button" onClick={settings}>Provider settings →</button>
   </div>;
 }
 
@@ -67,20 +67,20 @@ export function Composer({ rows, initial, back, settings, submitted }: {
     catch (e) { setError(String(e)); setPending(false); }
   }
   return <>
-    <button className="back" onClick={back}>← Заметки</button>
-    <h1>Новая заметка</h1>
+    <button className="back" onClick={back}>← Notes</button>
+    <h1>New note</h1>
     <section className="stack">
-      Транскрипция
-      <Picker label="Транскрипция" title={title || "Выберите запись"} search placeholder="Поиск по названию или коду"
+      Transcript
+      <Picker label="Transcript" title={title || "Select a recording"} search placeholder="Search by title or code"
         options={labels} selected={title ? [title] : []} choose={label => {
           const next = rows[labels.indexOf(label)].id;
           if (next !== id) { setValid(undefined); select(next); setError(""); }
         }} />
-      {!rows.length && <p>Сначала создайте транскрипцию.</p>}
-      {id && (!title || valid === false) && <p role="alert">Текст недоступен. Выберите другую запись.</p>}
+      {!rows.length && <p>Create a transcript first.</p>}
+      {id && (!title || valid === false) && <p role="alert">Transcript unavailable. Select another recording.</p>}
       <NoteFields form={form} settings={settings} />
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={!title || !valid || !form.snapshot || pending} onClick={submit}>Создать заметку →</button>
+      <button className="primary" disabled={!title || !valid || !form.snapshot || pending} onClick={submit}>Create note →</button>
     </section>
   </>;
 }
@@ -92,6 +92,6 @@ export function NoteList({ notes, open }: { notes: Note[]; open: (id: string) =>
     <button className="note-row" key={n.id} onClick={() => open(n.id)}>
       <strong>{n.snapshot.name} · {n.title}</strong>
       <span>{n.body.slice(0,110)}{n.body.length > 110 && "…"}</span>
-      <small>{n.snapshot.provider} · {n.snapshot.model} · {new Date(n.created * 1000).toLocaleString("ru-RU")}</small>
+      <small>{n.snapshot.provider} · {n.snapshot.model} · {new Date(n.created * 1000).toLocaleString("en")}</small>
     </button>)}</div>;
 }

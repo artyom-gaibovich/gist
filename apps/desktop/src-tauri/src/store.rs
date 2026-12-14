@@ -83,9 +83,9 @@ pub fn open(path: &Path) -> Result<Connection> {
                 body TEXT NOT NULL CHECK(length(trim(body))>0)
             ) STRICT;
             INSERT INTO prompts VALUES
-                ('summary','Краткое содержание','Кратко изложи суть записи, ключевые выводы и примеры. Используй только сведения из транскрипции.'),
-                ('lecture','Конспект лекции','Разбей материал на темы. Объясни ключевые понятия и приведи примеры из записи.'),
-                ('actions','План действий','Выдели практические шаги и опиши, как проверить результат каждого шага.');
+                ('summary','Summary','Summarize the recording, including key takeaways and examples. Use only information from the transcript.'),
+                ('lecture','Lecture notes','Organize the material by topic. Explain key concepts and include examples from the recording.'),
+                ('actions','Action plan','List practical steps and explain how to verify the result of each one.');
             CREATE TABLE default_prompt (
                 id INTEGER PRIMARY KEY CHECK(id=1), prompt TEXT NOT NULL REFERENCES prompts(id)
             ) STRICT;
@@ -224,7 +224,7 @@ pub fn enqueue(
 
 pub fn recover(db: &Connection) -> Result<()> {
     db.execute(
-        "UPDATE jobs SET status='interrupted',error='Обработка прервалась. Повторите задание.'
+        "UPDATE jobs SET status='interrupted',error='Processing was interrupted. Retry the job.'
         WHERE status='running'",
         [],
     )?;

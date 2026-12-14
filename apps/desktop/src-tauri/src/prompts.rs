@@ -51,12 +51,12 @@ fn change(db: &mut Connection, edit: Change) -> Result<Vec<Prompt>, &'static str
                 let name = name.trim();
                 let body = body.trim();
                 if name.is_empty() || body.is_empty() {
-                    return Err("Введите название и инструкцию для модели.");
+                    return Err("Enter a title and instructions for the model.");
                 }
                 if list(&tx).map_err(|_| STORAGE)?.iter().any(|p| {
                     p.name.to_lowercase() == name.to_lowercase() && Some(&p.id) != id.as_ref()
                 }) {
-                    return Err("Такой промпт уже есть. Укажите другое название.");
+                    return Err("A prompt already uses this title. Enter another title.");
                 }
                 match id {
                     Some(id) => tx.execute(
@@ -81,14 +81,14 @@ fn change(db: &mut Connection, edit: Change) -> Result<Vec<Prompt>, &'static str
                     )
                     .map_err(|_| STORAGE)?
                 {
-                    return Err("Сначала сделайте основным другой промпт.");
+                    return Err("Set another prompt as the default first.");
                 }
                 tx.execute("DELETE FROM prompts WHERE id=?1", [id])
             }
         }
         .map_err(|_| STORAGE)?;
     if changed != 1 {
-        return Err("Промпт не найден. Откройте настройки заново.");
+        return Err("Prompt unavailable. Reopen Settings.");
     }
     let items = list(&tx).map_err(|_| STORAGE)?;
     tx.commit().map_err(|_| STORAGE)?;
@@ -128,7 +128,7 @@ fn keep_one_default_after_edits_and_reopen() {
     for edit in [
         save(" \t", "a"),
         save("title", "\n "),
-        save(" план действий ", "a"),
+        save(" action plan ", "a"),
         Change::Delete {
             id: "summary".into(),
         },

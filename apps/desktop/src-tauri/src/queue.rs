@@ -127,7 +127,7 @@ fn check(source: &mut Source, data: &Path) -> Result<(), &'static str> {
                     .and_then(|s| s.to_str())
                     .is_none_or(|s| uuid::Uuid::parse_str(s).is_err()) =>
         {
-            return Err("Запишите речь заново.");
+            return Err("Record the audio again.");
         }
         _ => (),
     }
@@ -151,7 +151,7 @@ pub fn enqueue(
         .filter(|t| !t.is_empty())
         .collect();
     if sources.is_empty() || course.trim().is_empty() || tags.is_empty() {
-        return Err("Выберите источник, укажите курс и хотя бы один тег.");
+        return Err("Select a source and enter a course and at least one tag.");
     }
     for source in &mut sources {
         check(source, &data.0)?;
@@ -186,7 +186,7 @@ pub fn retry_job(
     }
     let db = store::open(&data.0.join("library.sqlite")).map_err(|_| STORAGE)?;
     if !store::retry(&db, &id, attempt, replacement.as_ref(), model).map_err(|_| STORAGE)? {
-        return Err("Задание изменилось. Проверьте его состояние.");
+        return Err("The job changed. Check its current status.");
     }
     queue.wake.send(()).map_err(|_| STORAGE)
 }
