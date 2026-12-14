@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ReelText",
-  "version": "0.1.0",
+  "productName": "Gist",
+  "version": "0.3.0",
   "identifier": "com.reeltext.desktop",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "ReelText",
+        "title": "Gist",
         "width": 1200,
         "height": 800,
         "minWidth": 800,

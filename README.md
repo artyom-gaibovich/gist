@@ -1,4 +1,12 @@
-# ReelText
+<p align="center">
+  <img src="docs/desktop/gist-logo.png" alt="Gist app icon" width="128">
+</p>
+
+# Gist
+
+Turn recordings into transcripts and optional cloud notes on your Mac.
+
+[Releases](https://github.com/artyom-gaibovich/reeltext/releases) · [Local development](#local-development) · [Report an issue](https://github.com/artyom-gaibovich/reeltext/issues)
 
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -8,21 +16,34 @@
 [![Whisper](https://img.shields.io/badge/Whisper.cpp-local_speech-7C3AED)](https://github.com/ggerganov/whisper.cpp)
 [![OpenSpec](https://img.shields.io/badge/OpenSpec-specifications-6D28D9)](https://openspec.dev/)
 
-ReelText is a macOS app for turning local audio and video, microphone recordings, and YouTube videos into transcripts. It organizes transcripts by course and tag and can generate notes using a provider and prompt you choose.
+## Contents
+
+- [What Gist does](#what-gist-does)
+- [Install on macOS](#install-on-macos)
+- [Data and privacy](#data-and-privacy)
+- [Built with](#built-with)
+- [Local development](#local-development)
+- [Builds and releases](#builds-and-releases)
+- [License](#license)
+
+## What Gist does
+
+- Transcribe audio and video files, microphone recordings, or a single YouTube video with Whisper running on your Mac.
+- Organize transcripts by course and tag, open the original speech in order, and copy a full transcript.
+- Generate a note from a saved transcript or request one at intake. Choose the provider, model, and prompt for each note.
+- Follow processing in the queue and retry failed steps. Completed transcripts stay accessible if note generation fails.
 
 ## Install on macOS
 
-**[Download the macOS DMG](https://github.com/artyom-gaibovich/reeltext/releases/download/0.3.0-preview.1/ReelText-0.1.0-arm64-local.dmg)** · Apple Silicon, macOS 15 or later
+Gist targets Apple Silicon and macOS 15 or later. See [GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases) for available downloads and checksums. The [previous macOS preview](https://github.com/artyom-gaibovich/reeltext/releases/tag/0.3.0-preview.1) is listed under the ReelText name and uses an ad hoc signature. Gatekeeper can block that preview on another Mac.
 
-Open the DMG and drag **ReelText** into **Applications**. Eject the image and open ReelText from Finder. This preview uses an ad hoc signature and has no Apple notarization ticket, so Gatekeeper may block it on another Mac. The checksum is available on the [GitHub preview release page](https://github.com/artyom-gaibovich/reeltext/releases/tag/0.3.0-preview.1).
-
-On first launch, choose and install a Whisper model in the app. **Whisper small** is the multilingual default, uses automatic language detection, and requires a one-time 488 MB download. Allow microphone access if you plan to record. Whisper, FFmpeg, ffprobe, yt-dlp with EJS, and Deno are bundled. Users need no development tools or external runtime installations.
+Open the DMG and drag the app into **Applications**. On first launch, install a Whisper model in the app. The multilingual **Whisper small** model defaults to automatic language detection and takes a one-time 488 MB download. Allow microphone access if you plan to record. The DMG includes Whisper, FFmpeg and ffprobe, yt-dlp with EJS, and Deno.
 
 ## Data and privacy
 
-ReelText stores transcripts, its processing queue, templates, and note snapshots in local SQLite. Provider keys live in macOS Keychain. Local recognition works offline once a model is installed. Network access is needed for model downloads, YouTube retrieval, and the cloud functions you choose. ReelText sends transcript text and prompt instructions only when you explicitly request a cloud note or enable note generation for an intake job. An interrupted provider request requires an explicit retry.
+Gist stores transcripts, the queue, templates, and note snapshots in local SQLite. Provider keys live in macOS Keychain. Local recognition works offline once a model is installed. Model downloads and YouTube retrieval need a network connection. Gist sends transcript text and prompt instructions to the selected provider when you explicitly request a cloud note or enable one at intake. Retrying an interrupted cloud request requires your confirmation.
 
-Before replacing the app, quit it and back up `~/Library/Application Support/com.reeltext.desktop/`.
+If you are upgrading from ReelText, quit the old app and back up `~/Library/Application Support/com.reeltext.desktop/`. Gist uses the same folder and Keychain service. macOS may ask you to grant microphone or Keychain access again. Run one copy of the app at a time.
 
 ## Built with
 
@@ -34,13 +55,48 @@ Before replacing the app, quit it and back up `~/Library/Application Support/com
 | Storage | SQLite, schema v4 |
 | Specifications | [OpenSpec](https://openspec.dev/) |
 
-## Development
+## Local development
 
-- [Repository map for agents](AGENTS.md)
-- [Desktop development guide and prototype](docs/desktop/README.md)
-- [Stage 6 verification results](docs/desktop/stage-6.md)
-- [Signed macOS distribution and clean Mac acceptance](docs/desktop/release.md)
-- [Completed transcription notes change](openspec/changes/add-transcription-notes/)
-- [Browser baseline and pinned upstream evidence](docs/reverse-engineering/progress.md)
+Use an Apple Silicon Mac with macOS 15+, Xcode Command Line Tools, Bun, stable Rust, Python 3, and CMake. Install FFmpeg (which provides ffprobe) and Deno. With Homebrew available:
 
-Validate the specifications with `openspec validate --all --strict` from the repository root.
+```sh
+xcode-select --install # Skip if the tools are installed
+brew install bun cmake ffmpeg deno
+```
+
+Install Rust through [rustup](https://rustup.rs/) and make sure `cargo` is on your PATH. Build Whisper in a separate directory:
+
+```sh
+mkdir -p "$HOME/Developer/reeltext-tools"
+git clone --branch v1.8.2 --depth 1 https://github.com/ggml-org/whisper.cpp.git \
+  "$HOME/Developer/reeltext-tools/whisper.cpp"
+cmake -S "$HOME/Developer/reeltext-tools/whisper.cpp" \
+  -B "$HOME/Developer/reeltext-tools/whisper.cpp/build" \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+cmake --build "$HOME/Developer/reeltext-tools/whisper.cpp/build" --config Release --target whisper-cli -j 4
+```
+
+Download the standalone `yt-dlp_macos` executable with EJS from [yt-dlp releases](https://github.com/yt-dlp/yt-dlp/releases) and save it as `~/.local/bin/yt-dlp` with executable permissions. The helper script needs the standalone binary with its embedded Python runtime. If you have Whisper or yt-dlp installed elsewhere, pass their absolute paths as `WHISPER_CLI` and `YT_DLP`.
+
+From the repository root:
+
+```sh
+cd apps/desktop
+bun install --frozen-lockfile
+YT_DLP="$HOME/.local/bin/yt-dlp" python3 prepare-helpers.py
+bun run tauri dev
+```
+
+Tauri starts Vite on port 1420 and opens the native window. A separate server is unnecessary. Use `bun run build` inside `apps/desktop` to compile the frontend on its own. Run `openspec validate --all --strict` from the repository root if you change the specs.
+
+See the [desktop guide](docs/desktop/README.md), [project map](AGENTS.md), and [OpenSpec requirements](openspec/specs/) for more detail.
+
+## Builds and releases
+
+From `apps/desktop`, run `YT_DLP="$HOME/.local/bin/yt-dlp" ./package-mac.sh` after installing the dependencies above. The script stages and checks the helpers, then writes an ad hoc DMG and its SHA-256 checksum under `src-tauri/target/release/bundle/dmg/`.
+
+For preview releases, verify the DMG and include the checksum and license materials for the exact bundled dependencies. See the [release guide](docs/desktop/release.md) and [desktop build skill](.agents/skills/desktop-build/SKILL.md).
+
+## License
+
+This repository currently has no project license. A license for Gist's source code and distribution is pending a decision by the owner. Bundled tools and downloaded models have their own terms. See the [redistribution checklist](docs/desktop/release.md#review-redistribution-rights) for the notices and corresponding source to prepare for a public DMG.

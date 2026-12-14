@@ -115,5 +115,5 @@ pub fn run() {
             transcript
         ])
         .run(tauri::generate_context!())
-        .expect("Не удалось запустить ReelText");
+        .expect("Не удалось запустить Gist");
 }

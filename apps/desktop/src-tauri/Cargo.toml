@@ -1,11 +1,11 @@
 [package]
-name = "reeltext"
-version = "0.1.0"
-description = "ReelText for macOS"
+name = "gist"
+version = "0.3.0"
+description = "Gist for macOS"
 edition = "2024"
 
 [lib]
-name = "reeltext_lib"
+name = "gist_lib"
 
 [build-dependencies]
 cc = "1"

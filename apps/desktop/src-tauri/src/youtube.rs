@@ -109,7 +109,7 @@ pub fn fetch(
         .arg("--")
         .arg(canonical(url)?)
         .output()
-        .map_err(|_| "Не найден загрузчик. Переустановите ReelText.")?;
+        .map_err(|_| "Не найден загрузчик. Переустановите Gist.")?;
     if !output.status.success() {
         return Err(FETCH);
     }

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "reeltext",
+      "name": "gist",
       "dependencies": {
         "@tauri-apps/api": "^2",
         "react": "^19.1.0",

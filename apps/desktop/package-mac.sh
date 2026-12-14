@@ -43,14 +43,14 @@ if "$release"; then
 fi
 bun run tauri build --bundles app ${config[@]+"${config[@]}"}
 bundle="$PWD/src-tauri/target/release/bundle"
-app="$bundle/macos/ReelText.app"
+app="$bundle/macos/Gist.app"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
 dist="$stage/image"
 mkdir "$dist"
-ditto "$app" "$dist/ReelText.app"
-app="$dist/ReelText.app"
+ditto "$app" "$dist/Gist.app"
+app="$dist/Gist.app"
 helpers="$app/Contents/Resources/helpers"
 built_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
 
@@ -69,17 +69,17 @@ if "$release"; then
     done
     cp "$REELTEXT_LICENSE_REVIEW/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/"
     codesign "${sign[@]}" --entitlements src-tauri/Entitlements.plist "$app"
-    image="ReelText-$version-arm64.dmg"
+    image="Gist-$version-arm64.dmg"
 else
     codesign --force --sign - --entitlements src-tauri/Entitlements.plist "$app"
     cp Install.command "$dist/"
-    image="ReelText-$built_version-arm64-local.dmg"
+    image="Gist-$built_version-arm64-local.dmg"
 fi
 python3 verify-bundle.py "$app"
 ln -s /Applications "$dist/Applications"
 mkdir -p "$bundle/dmg"
 cd "$stage"
-hdiutil create -format UDZO -volname ReelText -srcfolder "$dist" "$image"
+hdiutil create -format UDZO -volname Gist -srcfolder "$dist" "$image"
 
 if "$release"; then
     codesign --sign "$identity" --timestamp "$image"

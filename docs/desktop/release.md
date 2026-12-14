@@ -1,39 +1,30 @@
-# Public macOS releases
+# macOS preview releases
 
-The distribution target is Apple Silicon on macOS 15 or later. [Stage 6](stage-6.md) covers the earlier ad hoc build and clean-profile test. Accept the exact public DMG on a clean Mac before publishing.
+Gist previews target Apple Silicon on macOS 15 or later. The local packaging workflow creates an ad hoc signed DMG. Gatekeeper can block the downloaded build on another Mac, so report the installation result and any limitation on the release page.
+
+## Build the DMG
+
+Work from the commit intended for the release. Match the app version in the desktop manifests, and choose a new preview tag on [GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases).
+
+```sh
+cd apps/desktop
+bun install --frozen-lockfile
+YT_DLP="$HOME/.local/bin/yt-dlp" ./package-mac.sh
+```
+
+Set `WHISPER_CLI` or `YT_DLP` if installed elsewhere. See the [build skill](../../.agents/skills/desktop-build/SKILL.md) for staging and troubleshooting. The script runs the bundle checks and writes `Gist-<version>-arm64-local.dmg` and its SHA-256 file under `src-tauri/target/release/bundle/dmg/`.
 
 ## Review redistribution rights
 
-Review the exact release inputs. The local FFmpeg build reports GPLv3 or later and includes x264 and x265. The standalone yt-dlp archive includes EJS and a PyInstaller payload with additional license obligations. [FFmpeg license guidance](https://ffmpeg.org/legal.html) · [yt-dlp release licensing](https://github.com/yt-dlp/yt-dlp#license)
+Review the exact release inputs before uploading the asset. Record upstream versions, source, build configurations, licenses, and notices for the bundled helpers and dependencies. Include embedded components such as Python and SQLite. Review downloaded model terms separately. Provide corresponding source, patches, and build scripts wherever the dependency licenses require them.
 
-- Determine the project's distribution license with the repository owner. Record upstream versions, origin, build configuration, license texts and notices for all five helpers, their embedded components and dylibs, and the shipped Rust and JavaScript dependencies. Include embedded Python and SQLite. Review the model terms separately because model files are downloaded in the app.
-- Supply exact corresponding source, patches and build scripts wherever the selected licenses require them. Make the materials available with the DMG as required by the license.
-- Stage reviewed executables and dylibs in `apps/desktop/src-tauri/helpers/`. The development script can stage binaries with known provenance, rewrite their library paths and apply ad hoc signatures.
-- In an external review directory, put the distribution notices and license texts in `THIRD_PARTY_NOTICES.md`. Place `SHA256SUMS` beside it. Each line contains a lowercase SHA-256, two spaces and a path. Include one line per staged `helpers/<filename>`, plus `THIRD_PARTY_NOTICES.md`, `bun.lock` and `Cargo.lock` from the desktop app. The script checks the exact reviewed inputs and embeds the notices inside the signed app. The checksum check verifies file identity.
-
-## Build and notarize
-
-Install the [development toolchain](README.md), import the Developer ID Application certificate with its private key into Keychain, and configure a `notarytool` Keychain profile. Keep credentials outside the repository. Choose a version that has not been used on [GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases).
-
-```sh
-export REELTEXT_SIGNING_IDENTITY='Developer ID Application: NAME (TEAMID)'
-export REELTEXT_NOTARY_PROFILE='reeltext-notary'
-export REELTEXT_LICENSE_REVIEW='/absolute/path/to/review'
-apps/desktop/package-mac.sh --release X.Y.Z
-```
-
-Replace `X.Y.Z` with the release version. The script stamps the app, signs the helpers and app with hardened runtime, checks architecture and linked libraries, and launches all helpers with the system PATH. It signs and submits the DMG to Apple, staples and validates the accepted ticket, checks Gatekeeper and the image, then writes the DMG and SHA-256 file under `apps/desktop/src-tauri/target/release/bundle/dmg/`. [Apple packaging and testing guidance](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution)
-
-The standalone yt-dlp helper needs a library validation exception to load the separately signed Python runtime extracted by its PyInstaller bootloader. The entitlement applies only to that helper.
+The previous [ReelText macOS preview](https://github.com/artyom-gaibovich/reeltext/releases/tag/0.3.0-preview.1) shows how the DMG, checksum, and third-party material were attached. Compare the old and new release inputs before reusing those materials. The included FFmpeg build configuration and the contents of the standalone yt-dlp archive matter. [FFmpeg license guidance](https://ffmpeg.org/legal.html) · [yt-dlp release licensing](https://github.com/yt-dlp/yt-dlp#license)
 
 ## Verify and publish on GitHub
 
-Create a draft in GitHub Releases from the exact pushed commit used to build the DMG. Match the Git tag to the app version. Attach the DMG, checksum and any required source assets. Download the assets with a browser on a clean Apple Silicon Mac, ideally on macOS 15. Record the OS, architecture, DMG SHA-256 and results.
+1. From the DMG directory, run `shasum -a 256 -c <image>.sha256`. Mount the image, check its contents, and verify that the app bundle opens as Gist.
+2. On another Apple Silicon Mac when available, download the DMG through a browser and try the Finder installation. Record the OS, architecture, digest, and whether macOS allowed it to open.
+3. For a first install, install the multilingual Whisper small model and transcribe a short local recording. For an upgrade, quit ReelText, back up its app data, then check that Gist opens the same library. Verify microphone and Keychain access as needed.
+4. Prepare the GitHub prerelease against the exact pushed commit. Attach the DMG, checksum, and required third-party materials. Include the build version, installation instructions, and actual verification results in the notes. Verify the downloads after publishing.
 
-1. Verify the SHA-256 and stapled ticket. With Gatekeeper enabled, open the quarantined download in Finder, drag ReelText to Applications, eject the image and launch the installed copy. Use a Mac without previous ReelText data or external development and helper tools.
-2. Install multilingual Whisper small in the app and check model selection. Disconnect networking and transcribe short Russian and English fixtures with automatic language detection. Record a microphone sample. Verify the library, course and tags survive a relaunch and that the form opens above the library.
-3. Reconnect and retrieve a public YouTube sample. Exercise the independent MP3 and MP4 downloads. Verify that pending work resumes on restart and that an interrupted provider request waits for explicit retry.
-4. Save provider profiles and confirm their keys stay in Keychain. Use a synthetic transcript for any explicitly selected provider test and verify the configured destination and model. Confirm unchecked intake works offline. Edit a prompt template and verify the previous note still shows its original snapshot after relaunch.
-5. Check the notices in `ReelText.app/Contents/Resources/` and verify access to required source assets. Publish the draft after acceptance and verify the public release downloads.
-
-For developer testing, run `apps/desktop/package-mac.sh` without arguments. That DMG ends in `-local.dmg` and uses an ad hoc signature.
+[Stage 6](stage-6.md) records the earlier ReelText checks.

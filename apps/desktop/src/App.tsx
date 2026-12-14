@@ -256,7 +256,7 @@ function App() {
 
   return <>
     <aside>
-      <div className="brand"><Icon name="wave" />ReelText</div>
+      <div className="brand"><Icon name="wave" />Gist</div>
       <button className="primary" aria-expanded={expanded && !detail && page === "library"} aria-controls="intake"
         onClick={() => { navigate("library"); setExpanded(!expanded || !!detail || page !== "library"); }}>
         <Icon name="plus" />Новая транскрипция

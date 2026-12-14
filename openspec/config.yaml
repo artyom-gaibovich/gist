@@ -1,4 +1,4 @@
 schema: spec-driven
 context: |
-  ReelText is a single product. The English baseline records observed behavior.
+  Gist is a single product. The English baseline records observed behavior.
   See docs/reverse-engineering/traceability.md for sources and integration gaps.

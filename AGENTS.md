@@ -1,6 +1,6 @@
-# ReelText project map
+# Gist project map
 
-ReelText is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeScript. It transcribes local media, microphone recordings and YouTube videos with Whisper. Users can opt into cloud-generated notes.
+Gist is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeScript. It transcribes local media, microphone recordings and YouTube videos with Whisper. Users can opt into cloud-generated notes.
 
 ## Where to work
 
@@ -25,4 +25,4 @@ ReelText is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeS
 - From the root, run `openspec validate --all --strict`.
 - From `apps/desktop`, run `bun install --frozen-lockfile` and `bun run build`. Follow the [desktop guide](docs/desktop/README.md) to prepare helpers for `bun run tauri dev` on macOS.
 - From the root, run `cargo test --locked --lib --manifest-path apps/desktop/src-tauri/Cargo.toml`. Some regular tests need loopback. Review the ignored tests before running them because they can use Keychain, YouTube, or a billable cloud provider.
-- Follow the [release guide](docs/desktop/release.md) for bundled helpers, licensing, Developer ID, notarization and clean Mac acceptance. Use Conventional Commits as described in the [commit skill](.agents/skills/git-commit/SKILL.md).
+- Use the [desktop build skill](.agents/skills/desktop-build/SKILL.md) for Tauri development and local packaging. Follow the [release guide](docs/desktop/release.md) for preview assets, licensing and installation checks. Use Conventional Commits as described in the [commit skill](.agents/skills/git-commit/SKILL.md).

@@ -30,7 +30,7 @@ fn transport(e: reqwest::Error) -> &'static str {
 
 fn client(timeout: Duration) -> Result<Client> {
     Client::builder()
-        .user_agent("ReelText/0.1")
+        .user_agent(concat!("Gist/", env!("CARGO_PKG_VERSION")))
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .timeout(timeout)
