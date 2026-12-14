@@ -24,4 +24,9 @@ Gist is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeScrip
 - From the root, run `openspec validate --all --strict`.
 - From `apps/desktop`, run `bun install --frozen-lockfile` and `bun run build`. Follow the [local development guide](README.md#local-development) to prepare helpers for `bun run tauri dev` on macOS.
 - From the root, run `cargo test --locked --lib --manifest-path apps/desktop/src-tauri/Cargo.toml`. Some regular tests need loopback. Review the ignored tests before running them because they can use Keychain, YouTube, or a billable cloud provider.
-- Use the [desktop build skill](.agents/skills/desktop-build/SKILL.md) for Tauri development and local packaging. Use the same skill for [macOS release verification and redistribution](.agents/skills/desktop-build/SKILL.md#publish-a-macos-release). Use Conventional Commits as described in the [commit skill](.agents/skills/git-commit/SKILL.md).
+- Use the [desktop build skill](.agents/skills/desktop-build/SKILL.md) for Tauri development and local packaging. Use Conventional Commits as described in the [commit skill](.agents/skills/git-commit/SKILL.md).
+
+## Releasing
+
+- For an authorized publication, follow the [Gist macOS release workflow](.agents/skills/desktop-build/SKILL.md#publish-a-macos-release) through GitHub asset verification. A Git push publishes source. Shipping the desktop app also requires publishing the freshly built DMG, its checksum, and the matching third-party materials on GitHub Releases.
+- After a desktop code or UI change, build the release DMG from the exact commit being tagged. Confirm that the download link resolves to that release and that the downloaded image matches the locally verified checksum.

@@ -17,6 +17,8 @@ const paths = {
   plus: "M12 4v16M4 12h16",
   close: "M5 5l14 14M19 5 5 19",
   library: "M5 2h10l4 4v16H5ZM14 2v5h5M8 11h8M8 15h8M8 19h5",
+  transcripts: "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 9h12M6 13h8",
+  notes: "M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M15 5l4 4m-9 5 1-4 8-8 4 4-8 8-5 1Z",
   files: "M3 5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3Z",
   mic: "M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6",
   youtube: "M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3ZM10 9l5 3-5 3Z",
@@ -262,15 +264,15 @@ function App() {
         <Icon name="plus" />New transcript
       </button>
       <button className="nav" aria-current={page === "library" && "page"} onClick={() => navigate("library")}>
-        <Icon name="library" />Transcripts
+        <Icon name="transcripts" />Transcripts
       </button>
       {recording && <button className="nav" onClick={() => { navigate("library"); setExpanded(true); }}>● Recording</button>}
-      <button className="nav" aria-current={["notes","compose"].includes(page) && "page"} onClick={() => navigate("notes")}><Icon name="library" />Notes</button>
+      <button className="nav" aria-current={["notes","compose"].includes(page) && "page"} onClick={() => navigate("notes")}><Icon name="notes" />Notes</button>
       <button className="nav" aria-current={page === "processing" && "page"} onClick={() => navigate("processing")}>
         <Icon name="wave" />Processing{active > 0 && <span className="badge">{active}</span>}
       </button>
       <button className="nav" aria-current={page === "downloads" && "page"} onClick={() => navigate("downloads")}>
-        <Icon name="youtube" />Download from YouTube</button>
+        <Icon name="youtube" />YouTube</button>
       <hr />
       <Picker label="All courses" title={"All courses · " + codes.length} options={codes}
         selected={filters} choose={filter} search />

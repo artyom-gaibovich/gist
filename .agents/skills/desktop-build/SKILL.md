@@ -33,12 +33,15 @@ From the repository root, run `python3 docs/desktop/check-whisper.py` with the W
 
 Build the DMG from the exact release commit. Match the app version across the desktop manifests and check the intended tag in [GitHub Releases](https://github.com/artyom-gaibovich/gist/releases).
 
+Use the next unused version for a new build. Push the release commit and target its SHA when creating the GitHub release. Update the README download link for a new stable release.
+
 ### Review redistribution rights
 
 Record the exact bundled versions, upstream source, build configurations, licenses, and notices for helpers and their linked or embedded dependencies, including Python and SQLite. Review downloaded model terms separately. Include corresponding source, patches, and build scripts where required. Confirm the FFmpeg build flags and standalone yt-dlp archive contents for the actual release. [FFmpeg license guidance](https://ffmpeg.org/legal.html) · [yt-dlp release licensing](https://github.com/yt-dlp/yt-dlp#license)
 
 ### Verify the release artifact
 
-1. Verify the checksum, mount the DMG, and inspect its contents. When another Apple Silicon Mac is available, download through a browser and check Finder installation and launch. Record the OS, architecture, digest, and whether Gatekeeper allowed the app to open. An ad hoc signature can require a Gatekeeper exception.
+1. Verify the checksum, mount the DMG, and inspect its contents. Check the bundle and release materials for build-machine paths. If a binary embeds personal paths, rebuild it with compiler path remapping and recheck the final image. When another Apple Silicon Mac is available, download through a browser and check Finder installation and launch. Record the OS, architecture, digest, and whether Gatekeeper allowed the app to open. An ad hoc signature can require a Gatekeeper exception.
 2. On a first install, download the multilingual Whisper small model and transcribe a short local recording. For an upgrade, quit ReelText, back up its app data, and verify Gist opens the existing library. Check microphone and Keychain access as applicable.
-3. Prepare the GitHub release against the exact pushed commit. Attach the DMG, checksum, and required third-party materials. Include the build version, installation instructions, and actual verification results in the notes. Verify downloads after publishing.
+3. Use `gh release create --draft --target <commit>` with the release tag, notes, DMG, SHA-256 file, and required third-party materials. Include the build version, installation instructions, and actual verification results in the notes. Check that every upload completed before publishing the draft.
+4. Verify GitHub reports the expected tag, commit, and assets. Download the published DMG and checksum, run `shasum -a 256 -c`, and confirm the README download link when publishing a stable build.

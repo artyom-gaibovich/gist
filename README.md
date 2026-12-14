@@ -35,7 +35,7 @@ Turn recordings into transcripts and optional cloud notes on your Mac.
 
 ## Install on macOS
 
-**[Download Gist for Apple Silicon](https://github.com/artyom-gaibovich/gist/releases/download/0.3.0/Gist-0.3.0-arm64.dmg)** · macOS 15 or later
+**[Download Gist for Apple Silicon](https://github.com/artyom-gaibovich/gist/releases/download/0.3.1/Gist-0.3.1-arm64.dmg)** · macOS 15 or later
 
 See the [latest release](https://github.com/artyom-gaibovich/gist/releases/latest) for the checksum, and [GitHub Releases](https://github.com/artyom-gaibovich/gist/releases) for older versions. The DMG has an ad hoc signature. Gatekeeper can block the downloaded installer on another Mac.
 

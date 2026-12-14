@@ -152,7 +152,8 @@ aside { position: sticky; top: 0; height: 100vh; overflow: auto; min-width: 0; }
 aside .primary { padding-inline: 4px; letter-spacing: -.02em; }
 aside p { margin: 18px 12px 6px; }
 hr { border: none; border-top: 1px solid var(--line); margin: 15px 6px; }
-.nav { width: 100%; padding: 10px 12px; }
+.nav { width: 100%; padding: 10px 12px; text-align: left; }
+.nav > svg { flex: none; }
 .nav[aria-current=page], .nav[aria-pressed=true] { color: var(--accent); background: var(--selected); }
 .shortcut { padding-block: 7px; font-size: 15px; }
 .shortcut::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 4px; background: var(--accent); }

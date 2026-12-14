@@ -322,7 +322,7 @@ function VariantC() {
 
 const paths = {
   copy:'M9 9h12v12H9zM5 15H3V3h12v2',
-  notes:'M4 3h16v13l-5 5H4ZM14 21v-6h6M8 8h8M8 12h5',
+  notes:'M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M15 5l4 4m-9 5 1-4 8-8 4 4-8 8-5 1Z',
   processing:'M4 5h16M4 12h16M4 19h16M7 3v4M17 10v4M10 17v4',
   settings:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1',
   search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM16 16l6 6',
@@ -334,7 +334,7 @@ const paths = {
   files: 'M3 5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3Z',
   mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6',
   youtube: 'M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3ZM10 9l5 3-5 3Z',
-  library: 'M5 2h10l4 4v16H5ZM14 2v5h5M8 11h8M8 15h8M8 19h5',
+  library: 'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 9h12M6 13h8',
   download: 'M12 2v14m-6-6 6 6 6-6M3 21h18',
   audio: 'M9 17V6l11-3v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0ZM20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z',
   arrowLeft: 'M20 12H4m7-7-7 7 7 7',
@@ -413,7 +413,7 @@ function sidebar() {
     ${navButton('library','Transcripts',['library','record','create'].includes(view))}
     ${navButton('notes','Notes',['notes','compose','note'].includes(view))}
     ${navButton('processing','Processing<span class="count" id="job-links">'+jobCount()+'</span>',view==='processing')}
-    ${navButton('download','Download from YouTube',view==='download')}
+    ${navButton('download','YouTube',view==='download')}
     <hr>
     <button class="nav-btn find" id="browse" aria-haspopup="listbox" aria-label="All courses" aria-expanded="false" data-action="picker">
       ${icon('search')}All courses<span class="count">${courses().length}</span>
