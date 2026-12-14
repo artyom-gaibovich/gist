@@ -15,7 +15,7 @@ Gist is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeScrip
 
 ## Specifications and invariants
 
-- [OpenSpec baseline](openspec/specs/) covers transcriptions and YouTube audio and video. [add-transcription-notes](openspec/changes/add-transcription-notes/) records the completed workspace, processing, notes and T05 changes in its design, specs and task list.
+- [OpenSpec baseline](openspec/specs/) covers transcriptions and YouTube audio and video. [add-transcription-notes](openspec/changes/archive/2026-12-14-add-transcription-notes/) records the completed workspace, processing, notes and T05 changes in its design, specs and task list.
 - [Prototype](docs/desktop/ReelText-prototype.html) defines variant C with intake above the library. Keep model installation and selection in the UI and multilingual small with auto language detection as the default.
 - Keep provider secrets in Keychain. Send transcript and prompt only for explicit cloud-note requests. Commit speech before generation, preserve past note snapshots, and require explicit retry for an interrupted provider request.
 - [Stage 6](docs/desktop/stage-6.md) distinguishes native Mac checks, browser simulations and outstanding release verification.

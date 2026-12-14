@@ -76,23 +76,22 @@ YT_DLP="$HOME/.local/bin/yt-dlp" ./package-mac.sh
 
 [Скрипт сборки](../../apps/desktop/package-mac.sh) подготавливает инструменты, собирает приложение, подписывает его ad hoc, запускает [проверку комплекта](../../apps/desktop/verify-bundle.py) и создаёт образ и файл SHA-256 в `src-tauri/target/release/bundle/dmg/`. В образ входят приложение, ссылка на Applications и [Install.command](../../apps/desktop/Install.command). Повторная сборка заменяет локальный образ той же версии. Для повторной проверки из каталога образа выполните `shasum -a 256 -c Gist-0.3.0-arm64-local.dmg.sha256`.
 
-Для проверки без запуска окна использовать `bun run build` и `cargo check --locked --manifest-path src-tauri/Cargo.toml` из `apps/desktop`. Для проверки плана и просмотра прототипа из корня проекта выполнить
+Для проверки без запуска окна использовать `bun run build` и `cargo check --locked --manifest-path src-tauri/Cargo.toml` из `apps/desktop`. Для проверки спецификаций и просмотра прототипа из корня проекта выполнить
 
 ```sh
-openspec status --change add-transcription-notes
-openspec validate add-transcription-notes --strict
+openspec validate --all --strict
 open docs/desktop/ReelText-prototype.html
 ```
 
 [Автономный прототип](ReelText-prototype.html) открывается напрямую в браузере. В нём выбран вариант C. Форма расположена над библиотекой, три источника переключаются внутри неё. Демоданные, имитация ошибок и настроек действуют до перезагрузки. HTML служит визуальным образцом. Для рабочей версии нужны компоненты TypeScript и реальные команды Tauri.
 
-- [Предложение](../../openspec/changes/add-transcription-notes/proposal.md) задаёт границы первой версии.
-- [Архитектура](../../openspec/changes/add-transcription-notes/design.md) фиксирует решения и компромиссы.
-- [Сценарии приёмки](../../openspec/changes/add-transcription-notes/specs/) описывают рабочее приложение. В [исходных спецификациях](../../openspec/specs/) и [карте текущих сценариев](../reverse-engineering/capability-map.md) описан веб-продукт. Исходники двух прежних приложений находятся за пределами этого репозитория.
+- [Предложение](../../openspec/changes/archive/2026-12-14-add-transcription-notes/proposal.md) задаёт границы первой версии.
+- [Архитектура](../../openspec/changes/archive/2026-12-14-add-transcription-notes/design.md) фиксирует решения и компромиссы.
+- [Сценарии приёмки](../../openspec/changes/archive/2026-12-14-add-transcription-notes/specs/) описывают рабочее приложение. В [исходных спецификациях](../../openspec/specs/) и [карте текущих сценариев](../reverse-engineering/capability-map.md) описан веб-продукт. Исходники двух прежних приложений находятся за пределами этого репозитория.
 
 ### Запрос для следующей сессии
 
-> Прочитай docs/desktop/README.md, docs/desktop/stage-6.md и docs/desktop/ReelText-prototype.html. В add-transcription-notes завершены 25/25 задач. Проведи ревью перед архивированием. Проверь ложное распознавание фонового шума на микрофоне и подготовь отдельный план выпуска DMG для Apple Silicon с лицензиями зависимостей, Developer ID, нотариализацией и проверкой скачанной сборки на чистом Mac. Сохрани вариант C, SQLite v4, очередь с восстановлением, три источника, установку и выбор Whisper через интерфейс, многоязычную small с автоопределением, профили, Keychain, шаблоны и снимки. AITUNNEL deepseek-v4.1-flash уже проверен на синтетическом тексте. Не отправляй пользовательские материалы без явного выбора. Не публикуй сборку и не архивируй изменение без согласования.
+> Прочитай docs/desktop/README.md, docs/desktop/stage-6.md и docs/desktop/ReelText-prototype.html. Изменение add-transcription-notes архивировано. Проверь ложное распознавание фонового шума на микрофоне и установку скачанного DMG на чистом Mac с Apple Silicon. Сохрани вариант C, SQLite v4, очередь с восстановлением, три источника, установку и выбор Whisper через интерфейс, многоязычную small с автоопределением, профили, Keychain, шаблоны и снимки. AITUNNEL deepseek-v4.1-flash уже проверен на синтетическом тексте. Не отправляй пользовательские материалы без явного выбора. Согласуй публикацию новой сборки.
 
 ## Что согласовано
 

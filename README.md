@@ -6,7 +6,7 @@
 
 Turn recordings into transcripts and optional cloud notes on your Mac.
 
-[Releases](https://github.com/artyom-gaibovich/reeltext/releases) · [Local development](#local-development) · [Report an issue](https://github.com/artyom-gaibovich/reeltext/issues)
+[Releases](https://github.com/artyom-gaibovich/gist/releases) · [Local development](#local-development) · [Report an issue](https://github.com/artyom-gaibovich/gist/issues)
 
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -35,7 +35,9 @@ Turn recordings into transcripts and optional cloud notes on your Mac.
 
 ## Install on macOS
 
-Gist targets Apple Silicon and macOS 15 or later. See [GitHub Releases](https://github.com/artyom-gaibovich/reeltext/releases) for available downloads and checksums. The [previous macOS preview](https://github.com/artyom-gaibovich/reeltext/releases/tag/0.3.0-preview.1) is listed under the ReelText name and uses an ad hoc signature. Gatekeeper can block that preview on another Mac.
+**[Download Gist for Apple Silicon](https://github.com/artyom-gaibovich/gist/releases/download/0.3.0/Gist-0.3.0-arm64.dmg)** · macOS 15 or later
+
+See the [latest release](https://github.com/artyom-gaibovich/gist/releases/latest) for the checksum, and [GitHub Releases](https://github.com/artyom-gaibovich/gist/releases) for older versions. The DMG has an ad hoc signature. Gatekeeper can block the downloaded installer on another Mac.
 
 Open the DMG and drag the app into **Applications**. On first launch, install a Whisper model in the app. The multilingual **Whisper small** model defaults to automatic language detection and takes a one-time 488 MB download. Allow microphone access if you plan to record. The DMG includes Whisper, FFmpeg and ffprobe, yt-dlp with EJS, and Deno.
 
