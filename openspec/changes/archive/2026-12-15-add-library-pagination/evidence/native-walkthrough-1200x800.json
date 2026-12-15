@@ -1,0 +1,45 @@
+{
+  "viewport": [
+    1200,
+    772
+  ],
+  "platform": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "cold_first_rows_ms": 97,
+  "geometry": {
+    "footerBottom": 755,
+    "visibleFirstRow": 41.296875,
+    "intakeScroll": true,
+    "pageWidth": 1200
+  },
+  "walkthrough": "passed",
+  "screenshot": "walkthrough-1200x800-webkit.png",
+  "peak_app_rss_kib": 138992,
+  "restart": {
+    "viewport": [
+      1200,
+      772
+    ],
+    "platform": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+    "cold_first_rows_ms": 135,
+    "restart": "passed"
+  },
+  "size": "walkthrough",
+  "transcripts": 1248,
+  "notes": 480,
+  "disk_bytes": 20697088,
+  "segment_text_bytes": 14141080,
+  "max_transcript_bytes": 159360,
+  "note_text_bytes": 2150772,
+  "max_note_bytes": 16599,
+  "outbound_network_restricted": true,
+  "index_requests": [
+    {
+      "restart": false,
+      "referer": null
+    },
+    {
+      "restart": true,
+      "referer": null
+    }
+  ]
+}

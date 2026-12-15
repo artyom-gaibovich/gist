@@ -51,7 +51,7 @@ The desktop creation form SHALL default to transcription alone and allow an expl
 
 ### Requirement: Trace and resume each operation
 
-The app SHALL show each item's completed, current, failed and pending steps across navigation, including media preparation, recognition and note generation when applicable. It SHALL retain completed outputs and identify the reason and recovery action for failures.
+The app SHALL show each item's completed, current, failed and pending steps across navigation, including media preparation, recognition and note generation when applicable. It SHALL retain completed outputs and identify the reason and recovery action for failures. Processing SHALL page job history, keep active work discoverable across all pages and open available outputs by typed ID.
 
 #### Scenario: Retry a provider error
 
@@ -75,3 +75,18 @@ The app SHALL show each item's completed, current, failed and pending steps acro
 
 - **WHEN** a user starts from an existing transcription
 - **THEN** the operation shows note generation and its result without adding media or recognition steps
+
+#### Scenario: Open an output from a later job page
+
+- **GIVEN** a job outside the first Processing page with a transcript or completed note outside the currently visible collection pages
+- **WHEN** the user opens its available output and then returns
+- **THEN** the correct document opens and the same job page and focus position are restored
+- **AND** a combined job's transcript and note open as distinct documents even when they share an ID
+
+#### Scenario: Reach all active jobs from any page
+
+- **GIVEN** queued and running jobs distributed across job history
+- **WHEN** the user is on any Processing page or another destination
+- **THEN** the sidebar shows the global queued and running count
+- **AND** from Processing the user can reach a paged view of all active jobs without traversing unrelated history
+- **AND** queue progress and retry behavior remain independent of the visible page

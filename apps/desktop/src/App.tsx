@@ -1,4 +1,4 @@
-import { useNote, NoteFields, Composer, type Note, NoteList } from "./Notes";
+import { useNote, NoteFields, Composer, type Note, type NoteSummary, type RecordSummary, NoteList } from "./Notes";
 import { Processing, type Job } from "./Processing";
 import { listen } from "@tauri-apps/api/event";
 import { Downloads } from "./Downloads";
@@ -6,9 +6,10 @@ import { Settings } from "./Appearance";
 import { Picker } from "./Picker";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./App.css";
 import { ModelSetup } from "./ModelSetup";
+import { Collection, type CollectionSession, type Revision } from "./Pagination";
 
 const paths = {
   upload: "M12 16V3M6 9l6-6 6 6M3 15v6h18v-6",
@@ -28,30 +29,11 @@ function Icon({ name }: { name: keyof typeof paths }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d={paths[name]} /></svg>;
 }
 
-export type RecordRow = {
-  id: string;
-  name: string;
-  course: string;
+type TranscriptDetail = RecordSummary & {
   tags: string[];
   language: string;
-  created: number;
+  text: string;
 };
-
-function Detail({ row, back, compose }: { compose: () => void; row: RecordRow; back: () => void }) {
-  const [text, setText] = useState<string>();
-  useEffect(() => {
-    invoke<string>("transcript", { id: row.id }).then(setText).catch(() => setText(""));
-  }, [row.id]);
-
-  return <>
-    <button className="back" onClick={back}>← Transcripts</button>
-    <h1>{row.name}</h1>
-    <Reading text={text} caption={`Transcript · ${row.language.toUpperCase()} · ${row.tags.join(", ")}`}>
-      <span className="badge">{row.course}</span>
-      <button className="primary" disabled={!text} onClick={compose}><Icon name="plus" />Create note</button>
-    </Reading>
-  </>;
-}
 
 function Reading({ text, caption, children }: { text?: string; caption: string; children: React.ReactNode }) {
   const [result, setResult] = useState("");
@@ -91,41 +73,135 @@ const filename = (path: string) => path.split("/").pop();
 const sources = { files: "Files", mic: "Microphone", youtube: "YouTube" };
 const orders = ["Newest first", "Oldest first"];
 type Page = "notes" | "compose" | "library" | "settings" | "processing" | "downloads";
+type Document = { kind: "transcript" | "note"; id: string };
+type Route = { page: Page; document?: Document; origin?: string; previous?: Route; scroll?: number; readerFocus?: string };
+type WorkspaceSummary = { courses: string[]; activeJobs: number };
+
+function routeLabel(route: Route | undefined, fallback: string) {
+  if (route?.document) return route.document.kind === "transcript" ? "Transcript" : "Note";
+  if (route?.page === "library") return "Transcripts";
+  if (route?.page === "processing") return "Processing";
+  if (route?.page === "notes") return "Notes";
+  return fallback;
+}
+
+function DocumentReader({ route, revision, session, back, compose, openRecord, openNote }: {
+  route: Route; revision: Revision; session: CollectionSession; back: () => void;
+  compose: (id: string) => void; openRecord: (id: string) => void; openNote: (id: string) => void;
+}) {
+  const { kind, id } = route.document!;
+  const [detail, setDetail] = useState<TranscriptDetail | Note | null>();
+  const [error, setError] = useState(false);
+  const [attempt, retry] = useState(0);
+  const loaded = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (loaded.current || revision.version < 0) return;
+    let active = true;
+    const version = revision.current();
+    invoke<TranscriptDetail | Note | null>(kind === "transcript" ? "transcript_detail" : "note_detail", { id })
+      .then(data => {
+        if (!active || version !== revision.current()) return;
+        loaded.current = true;
+        setDetail(data);
+        setError(false);
+      }, () => {
+        if (active && version === revision.current()) setError(true);
+      });
+    return () => { active = false; };
+  }, [attempt, id, kind, revision.version, revision.current]);
+  useLayoutEffect(() => {
+    if (detail === undefined) return;
+    window.scrollTo(0, route.scroll ?? 0);
+    const previousFocus = route.readerFocus && document.querySelector<HTMLElement>(
+      '[data-reader-action="' + CSS.escape(route.readerFocus) + '"]',
+    );
+    (previousFocus || heading.current)?.focus({ preventScroll: true });
+  }, [detail, route.readerFocus, route.scroll]);
+  const backLabel = routeLabel(route.previous, kind === "transcript" ? "Transcripts" : "Notes");
+
+  return <>
+    <button className="back" onClick={back}>← {backLabel}</button>
+    {error ? <div role="alert">Could not open this document.
+      <button className="secondary" onClick={() => { setError(false); retry(value => value + 1); }}>Retry</button>
+    </div> : detail === undefined ? <p role="status">Opening document…</p> :
+      detail === null ? <h1 tabIndex={-1} ref={heading}>Document unavailable</h1> : "text" in detail ? <>
+        <h1 tabIndex={-1} ref={heading}>{detail.name}</h1>
+        <Reading text={detail.text} caption={`Transcript · ${detail.language.toUpperCase()} · ${detail.tags.join(", ")}`}>
+          <span className="badge">{detail.course}</span>
+          <button className="primary" data-reader-action="create" disabled={!detail.text} onClick={() => compose(id)}>
+            <Icon name="plus" />Create note
+          </button>
+        </Reading>
+        <div className="linked-notes">
+          <h2>Notes for this transcript</h2>
+          <Collection<NoteSummary> label="Linked notes" empty="No notes for this transcript" scope={{ kind: "linkedNotes", recordId: id }}
+            revision={revision} session={session} render={notes => <NoteList notes={notes} open={openNote} />} />
+        </div>
+      </> : <>
+        <h1 tabIndex={-1} ref={heading}>{detail.snapshot.name}</h1>
+        <Reading text={detail.body} caption={detail.snapshot.provider + " · " + detail.snapshot.model + " · " + new Date(detail.created * 1000).toLocaleString("en")}>
+          {detail.record ? <button className="back" data-reader-action="source" onClick={() => openRecord(detail.record!)}>{detail.title}</button> :
+            <span>{detail.title} · Source unavailable</span>}
+        </Reading>
+        <div className="stack">
+          {detail.snapshot.instruction && <div>Your request<div className="reading">{detail.snapshot.instruction}</div></div>}
+          <details><summary>Prompt</summary><div className="reading">{detail.snapshot.body}</div></details>
+          <button className="secondary" data-reader-action="another" disabled={!detail.record} onClick={() => compose(detail.record!)}>Create another note</button>
+        </div>
+      </>}
+  </>;
+}
 
 function App() {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [noteId, setNoteId] = useState<string>();
-  const note = notes.find(n => n.id === noteId);
-  function openNote(id: string) { navigate("notes"); setNoteId(id); }
-  function openRecord(id: string) { navigate("library"); setDetail(rows.find(r => r.id === id)); }
-  const [origin, setOrigin] = useState<string>();
+  const [route, setRoute] = useState<Route>({ page: "library" });
+  const { page, document: detail } = route;
+  const session = useRef<CollectionSession>(new Map()).current;
+  const [summary, setSummary] = useState<WorkspaceSummary>({ courses: [], activeJobs: 0 });
+  const [summaryError, setSummaryError] = useState(false);
+  const [queueError, setQueueError] = useState("");
+  const [version, setVersion] = useState(-1);
+  const epoch = useRef(0);
+  const current = useCallback(() => epoch.current, []);
+  const refresh = useCallback(() => { setVersion(++epoch.current); }, []);
+  const revision = { version, current };
+  function rememberViewport() {
+    const rows = document.querySelector<HTMLElement>(".collection-rows[data-collection-key]");
+    if (!rows?.querySelector("[data-row-id]")) return;
+    const bookmark = session.get(rows.dataset.collectionKey!);
+    if (bookmark) bookmark.scroll = rows.scrollTop;
+  }
+  function previousRoute(): Route {
+    rememberViewport();
+    return { ...route, scroll: window.scrollY, readerFocus: (document.activeElement as HTMLElement | null)?.dataset.readerAction };
+  }
+  function openNote(id: string) { setRoute({ page: "notes", document: { kind: "note", id }, previous: previousRoute() }); }
+  function openRecord(id: string) { setRoute({ page: "library", document: { kind: "transcript", id }, previous: previousRoute() }); }
   const [settingsTab, setSettingsTab] = useState("Appearance");
   function provider() { setSettingsTab("Provider"); navigate("settings"); }
-  function compose(id?: string) { setOrigin(id); navigate("compose"); }
-  const [page, setPage] = useState<Page>("library");
+  function compose(id?: string) { setRoute({ page: "compose", origin: id, previous: previousRoute() }); }
+  function back() {
+    rememberViewport();
+    setRoute(route.previous ?? { page: page === "compose" ? "notes" : page });
+  }
   const [source, setSource] = useState<keyof typeof sources>("files");
   const [url, setUrl] = useState("");
   const [filters, setFilters] = useState<string[]>([]);
   const [order, setOrder] = useState(orders[0]);
-  const [limit, setLimit] = useState(50);
+  const [activeOnly, setActiveOnly] = useState(false);
   const [recent, setRecent] = useState<string[]>(() => JSON.parse(localStorage.getItem("recent") ?? "[]"));
   const [expanded, setExpanded] = useState(true);
   const [model, setModel] = useState<string>();
   const [files, setFiles] = useState<string[]>([]);
   const [course, setCourse] = useState("");
   const [tags, setTags] = useState("");
-  const [rows, setRows] = useState<RecordRow[]>([]);
-  const [detail, setDetail] = useState<RecordRow>();
-  const linked = notes.filter(n => n.record === detail?.id);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [libraryError, setLibraryError] = useState("");
-  const [jobs, setJobs] = useState<Job[]>([]);
   const [combined, setCombined] = useState(false);
   const form = useNote(combined);
   function resetNote() { setCombined(false); form.change({ instruction: "" }); }
   const [retake, setRetake] = useState<Job>();
-  const active = jobs.filter(j => ["running", "queued"].includes(j.status)).length;
+  const active = summary.activeJobs;
   const [recording, setRecording] = useState(false);
   const busy = Boolean(progress) || recording;
   async function stop(discard: boolean) {
@@ -134,11 +210,9 @@ function App() {
     } finally { setRecording(false); }
   }
 
-  const codes = [...new Set(rows.map(r => r.course))];
-  const shortcuts = [...new Set([...recent.filter(c => codes.includes(c)), ...codes])].slice(0, 4);
+  const codes = [...summary.courses];
+  const shortcuts = [...new Set([...recent.filter(c => codes.includes(c)), ...summary.courses])].slice(0, 4);
   codes.sort((a,b) => a.localeCompare(b, "en", {numeric: true}));
-  const visible = rows.filter(r => !filters.length || filters.includes(r.course));
-  if (order === orders[1]) visible.reverse();
 
   function remember(code: string) {
     const next = [code, ...shortcuts.filter(c => c !== code)].slice(0, 4);
@@ -146,11 +220,9 @@ function App() {
     localStorage.setItem("recent", JSON.stringify(next));
   }
   function navigate(next: Page) {
+    rememberViewport();
     if (!busy) resetNote();
-    setDetail(undefined);
-    setNoteId(undefined);
-    setPage(next);
-    window.scrollTo(0, 0);
+    setRoute({ page: next });
   }
   function filter(code: string, multiple = false) {
     const next = !code ? [] : !multiple ? [code] :
@@ -158,35 +230,32 @@ function App() {
     setFilters(next);
     if (next.includes(code)) remember(code);
     if (next.length === 1 && !busy && !retake) setCourse(next[0]);
-    setLimit(50);
     if (!multiple) navigate("library");
   }
 
-  const revision = useRef(0);
-  async function refresh() {
-    const current = ++revision.current;
-    try {
-      const tasks = await invoke<Job[]>("jobs");
-      const library = await invoke<RecordRow[]>("library");
-      const saved = await invoke<Note[]>("notes");
-      if (current !== revision.current) return;
-      setNotes(saved);
-      setJobs(tasks);
-      setRows(library);
-      setLibraryError("");
-    } catch (reason) { setLibraryError(String(reason)); }
-  }
   useEffect(() => {
-    const events = listen("jobs-changed", () => void refresh());
-    const errors = listen<string>("queue-error", e => setLibraryError(e.payload));
-    void events.then(refresh);
+    let active = true;
+    const events = listen("jobs-changed", refresh);
+    const errors = listen<string>("queue-error", e => setQueueError(e.payload));
+    void Promise.allSettled([events, errors]).then(() => { if (active) refresh(); });
     window.addEventListener("focus", refresh);
     return () => {
+      active = false;
       window.removeEventListener("focus", refresh);
-      for (const event of [events, errors]) void event.then(stop => stop());
+      for (const event of [events, errors]) void event.then(stop => stop(), () => {});
     };
-  }, []);
-  useEffect(() => { void refresh(); }, [page]);
+  }, [refresh]);
+  useEffect(() => {
+    if (version < 0) return;
+    let active = true;
+    invoke<WorkspaceSummary>("workspace_summary").then(value => {
+      if (active && current() === version) { setSummary(value); setSummaryError(false); }
+    }, () => {
+      if (active && current() === version) setSummaryError(true);
+    });
+    return () => { active = false; };
+  }, [current, version]);
+  useLayoutEffect(() => { window.scrollTo(0, route.scroll ?? 0); }, [route]);
 
   async function add(paths?: string[]) {
     setError("");
@@ -251,7 +320,7 @@ function App() {
       resetNote();
       remember(course);
       navigate("processing");
-      await refresh();
+      refresh();
     } catch (reason) { setError(String(reason)); }
     finally { setProgress(""); }
   }
@@ -281,47 +350,38 @@ function App() {
         onClick={() => filter(c)}><span>{c}</span></button>)}
       <hr />
       <button className="nav" aria-current={page === "settings" && "page"} onClick={() => navigate("settings")}>Settings</button>
+      {queueError && <p role="alert">{queueError}</p>}
+      {summaryError && <p role="alert">Could not refresh courses or active jobs. <button onClick={refresh}>Retry</button></p>}
     </aside>
-    <main id="library">
+    <main id="library" className={!detail && ["library", "notes", "processing"].includes(page) ? "fixed-main" : undefined}>
       <div hidden={page !== "settings"}><Settings tab={settingsTab} setTab={setSettingsTab} visible={page === "settings"}
         setup={() => { navigate("library"); setExpanded(true); }} /></div>
       <div hidden={page !== "downloads"}><Downloads /></div>
-      {libraryError && <p role="alert">{libraryError}</p>}
-      {page === "processing" && <Processing jobs={jobs} openNote={openNote} settings={provider} compose={compose} model={model} busy={busy} refresh={refresh}
+      {page === "processing" && <Processing session={session} revision={revision} activeOnly={activeOnly} setActiveOnly={setActiveOnly}
+        activeCount={active} openNote={openNote} settings={provider} compose={compose} model={model} busy={busy} refresh={refresh}
         open={openRecord}
         setup={() => { navigate("library"); setExpanded(true); }}
         record={job => {
           setRetake(job); setCourse(job.course); setTags(job.tags.join(", "));
           setSource("mic"); setError(""); setExpanded(true); navigate("library");
         }} />}
-      {note && <>
-        <button className="back" onClick={() => navigate("notes")}>← Notes</button>
-        <h1>{note.snapshot.name}</h1>
-        <Reading key={note.id} text={note.body} caption={note.snapshot.provider + " · " + note.snapshot.model + " · " + new Date(note.created * 1000).toLocaleString("en")}>
-          {note.record ? <button className="back" onClick={() => openRecord(note.record!)}>{note.title}</button> :
-            <span>{note.title} · Source unavailable</span>}
-        </Reading>
-        <div className="stack">
-          {note.snapshot.instruction && <div>Your request<div className="reading">{note.snapshot.instruction}</div></div>}
-          <details><summary>Prompt</summary><div className="reading">{note.snapshot.body}</div></details>
-          <button className="secondary" disabled={!note.record} onClick={() => compose(note.record!)}>Create another note</button>
-        </div>
-      </>}
-      {page === "notes" && !note && <>
+      {detail && <DocumentReader key={detail.kind + ":" + detail.id} route={route} revision={revision}
+        session={session} back={back} compose={compose} openRecord={openRecord} openNote={openNote} />}
+      {page === "notes" && !detail && <div className="collection-page">
         <header><h1>Notes</h1><button className="primary" onClick={() => compose()}>＋ New note</button></header>
-        {notes.length ? <NoteList notes={notes} open={openNote}/> : <p>Choose a transcript to create your first note.</p>}
-      </>}
-      {page === "compose" && <Composer rows={rows} initial={origin} back={() => navigate("notes")}
-        settings={provider} submitted={() => navigate("processing")} />}
-      {detail && <Detail row={detail} compose={() => compose(detail.id)} back={() => setDetail(undefined)} />}
-      {detail && linked.length > 0 && <><h2>Notes for this transcript</h2><NoteList notes={linked} open={openNote}/></>}
-      <div hidden={!!detail || page !== "library"}>
+        <Collection<NoteSummary> label="Notes" empty="Choose a transcript to create your first note." scope={{ kind: "notes" }}
+          revision={revision} session={session} render={notes => <NoteList notes={notes} open={openNote} />} />
+      </div>}
+      {page === "compose" && <Composer initial={route.origin} back={back} backLabel={routeLabel(route.previous, "Notes")}
+        revision={revision} settings={provider} submitted={() => { navigate("processing"); refresh(); }} />}
+      <div className="collection-page" hidden={!!detail || page !== "library"}>
         <h1>Transcripts</h1>
         <section id="intake" hidden={!expanded} aria-labelledby="intake-title">
           <header>
             <h2 id="intake-title">New transcript</h2>
             <button aria-label="Collapse" onClick={() => setExpanded(false)}><Icon name="close" /></button>
           </header>
+          <div className="intake-scroll" tabIndex={0} role="region" aria-label="Intake form">
           <div className="inline-grid">
             <div className="stack">
               <div className="sources">
@@ -369,30 +429,32 @@ function App() {
             </form>
           </div>
           <ModelSetup onReady={setModel} busy={busy} />
+          </div>
         </section>
-        {progress && <p role="status">{progress}</p>}
-        {error && <p role="alert">{error}</p>}
-        <div className="toolbar">
+        {!detail && page === "library" && <Collection<RecordSummary> label="Transcripts" empty="No transcripts yet"
+          revision={revision} session={session}
+          scope={{ kind: "transcripts", courses: [...filters].sort(), order: order === orders[1] ? "oldest" : "newest" }}
+          controls={<>
           <Picker label="Course" title={filters.length > 1 ? "Courses selected · " + filters.length : filters[0] || "All courses"}
             options={codes} selected={filters} search multiple choose={c => filter(c, true)} />
           <Picker label="Sort by" title={order} options={orders} selected={[order]}
-            choose={v => { setOrder(v); setLimit(50); }} />
-        </div>
+            choose={setOrder} />
+          {progress && <p role="status">{progress}</p>}
+          {error && <p role="alert">{error}</p>}
+          </>} render={rows =>
         <table aria-label="Library">
           <thead><tr>
             <th>Title</th><th>Course</th><th>Section</th><th>Order</th><th>Created</th>
           </tr></thead>
           <tbody>
-            {!visible.length && !libraryError && <tr><td colSpan={5}>No transcripts yet</td></tr>}
-            {visible.slice(0, limit).map(row => <tr key={row.id}>
-              <td><button className="row-link" onClick={() => { remember(row.course); setDetail(row); window.scrollTo(0,0); }}>
+            {rows.map(row => <tr key={row.id} data-row-id={row.id}>
+              <td><button className="row-link" data-row-action={"transcript:" + row.id} onClick={() => { remember(row.course); openRecord(row.id); }}>
                 <Icon name="library" />{row.name}</button></td>
-              <td><span className="badge">{row.course}</span></td><td>—</td><td>—</td>
+              <td className="course-cell"><span className="badge" title={row.course}>{row.course}</span></td><td>—</td><td>—</td>
               <td>{new Date(row.created * 1000).toLocaleDateString("en")}</td>
             </tr>)}
           </tbody>
-        </table>
-        {visible.length > limit && <button className="secondary more" onClick={() => setLimit(limit + 50)}>Show more</button>}
+        </table>} />}
       </div>
     </main>
   </>;

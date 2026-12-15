@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import type { RecordRow } from "./App";
+import type { PageResult, Revision } from "./Pagination";
 import { Picker } from "./Picker";
 import { PromptFields, type Draft, type Prompt } from "./Prompts";
 import type { Profile } from "./Provider";
@@ -43,55 +43,85 @@ export function NoteFields({ form, settings }: {form: ReturnType<typeof useNote>
   </div>;
 }
 
-export function Composer({ rows, initial, back, settings, submitted }: {
-  rows: RecordRow[]; initial?: string; back: () => void; settings: () => void; submitted: () => void;
+export type RecordSummary = { id: string; name: string; course: string; created: number };
+type Source = RecordSummary & { usable: boolean };
+const sourceLabel = (record: RecordSummary) =>
+  record.name + " · " + record.course + " · " + new Date(record.created * 1000).toLocaleDateString("en") + " · " + record.id.slice(-8);
+
+export function Composer({ initial, back, backLabel, settings, submitted, revision }: {
+  initial?: string; back: () => void; backLabel: string; settings: () => void; submitted: () => void; revision: Revision;
 }) {
   const [id, select] = useState(initial);
-  const [valid, setValid] = useState<boolean>();
+  const [selected, setSelected] = useState<{ id: string; source: Source | null }>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const form = useNote(true);
-  const labels = rows.map((r,i) => r.name + " · " + r.course + " · №" + (rows.length-i));
-  const title = labels[rows.findIndex(r => r.id === id)];
+  const [query, setQuery] = useState({ term: "", page: 1 });
+  const [picker, setPicker] = useState<{ query: typeof query; data?: PageResult<RecordSummary>; error?: boolean }>();
+  const [retry, setRetry] = useState(0);
+  const result = picker?.query === query ? picker.data : undefined;
+  const pickerError = picker?.query === query && picker.error;
+  const source = selected?.id === id ? selected?.source : undefined;
+  const title = source ? sourceLabel(source) : undefined;
+  const choices = new Map(result?.rows.map(row => [row.id, sourceLabel(row)]));
+
+  useEffect(() => {
+    let active = true;
+    const version = revision.current();
+    invoke<PageResult<RecordSummary>>("note_sources_page", query)
+      .then(data => { if (active && revision.current() === version) setPicker({ query, data }); },
+        () => { if (active && revision.current() === version) setPicker({ query, error: true }); });
+    return () => { active = false; };
+  }, [query, retry, revision.current, revision.version]);
+
   useEffect(() => {
     if (!id) return;
     let active = true;
-    invoke<string>("transcript", { id }).then(text => { if (active) setValid(!!text.trim()); })
-      .catch(() => { if (active) setValid(false); });
+    const version = revision.current();
+    invoke<Source | null>("note_source", { id })
+      .then(source => { if (active && revision.current() === version) setSelected({ id, source }); },
+        () => { if (active && revision.current() === version) setSelected({ id, source: null }); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, revision.current, revision.version]);
   async function submit() {
-    if (!title || !valid || !form.snapshot || pending) return;
+    if (!id || !source?.usable || !form.snapshot || pending) return;
     setPending(true);
     try { await invoke("create_note", { id, note: form.snapshot }); submitted(); }
     catch (e) { setError(String(e)); setPending(false); }
   }
   return <>
-    <button className="back" onClick={back}>← Notes</button>
+    <button className="back" onClick={back}>← {backLabel}</button>
     <h1>New note</h1>
     <section className="stack">
       Transcript
       <Picker label="Transcript" title={title || "Select a recording"} search placeholder="Search by title or code"
-        options={labels} selected={title ? [title] : []} choose={label => {
-          const next = rows[labels.indexOf(label)].id;
-          if (next !== id) { setValid(undefined); select(next); setError(""); }
+        options={[...choices.keys()]} selected={id ? [id] : []} optionLabel={key => choices.get(key) ?? key} choose={next => {
+          if (next !== id) { select(next); setSelected(undefined); setError(""); }
+        }} results={{
+          search: term => setQuery({ term, page: 1 }),
+          move: page => setQuery(previous => ({ ...previous, page })),
+          page: result?.page ?? 1, count: result?.pageCount ?? 0,
+          status: pickerError ? "Could not load transcripts." : !result ? "Loading transcripts…" :
+            result.range ? result.range.start + "–" + result.range.end + " of " + result.matchingTotal :
+              result.collectionTotal ? "No matches" : "Create a transcript first.",
+          retry: pickerError ? () => { setPicker(undefined); setRetry(current => current + 1); } : undefined,
         }} />
-      {!rows.length && <p>Create a transcript first.</p>}
-      {id && (!title || valid === false) && <p role="alert">Transcript unavailable. Select another recording.</p>}
+      {id && selected?.id === id && !source?.usable && <p role="alert">Transcript unavailable. Select another recording.</p>}
       <NoteFields form={form} settings={settings} />
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={!title || !valid || !form.snapshot || pending} onClick={submit}>Create note →</button>
+      <button className="primary" disabled={!source?.usable || !form.snapshot || pending} onClick={submit}>Create note →</button>
     </section>
   </>;
 }
 
 export type Note = { id: string; record: string | null; title: string; snapshot: Snapshot; body: string; created: number };
+export type NoteSummary = { id: string; record: string | null; title: string; prompt: string; provider: string; model: string; preview: string; created: number };
 
-export function NoteList({ notes, open }: { notes: Note[]; open: (id: string) => void }) {
+export function NoteList({ notes, open }: { notes: NoteSummary[]; open: (id: string) => void }) {
   return <div className="stack">{notes.map(n =>
-    <button className="note-row" key={n.id} onClick={() => open(n.id)}>
-      <strong>{n.snapshot.name} · {n.title}</strong>
-      <span>{n.body.slice(0,110)}{n.body.length > 110 && "…"}</span>
-      <small>{n.snapshot.provider} · {n.snapshot.model} · {new Date(n.created * 1000).toLocaleString("en")}</small>
+    <button className="note-row" key={n.id} data-row-id={n.id} data-row-action={"note:" + n.id} onClick={() => open(n.id)}>
+      <strong>{n.prompt} · {n.title}</strong>
+      <span>{n.preview}</span>
+      <small>{n.provider} · {n.model} · {new Date(n.created * 1000).toLocaleString("en")}</small>
     </button>)}</div>;
 }

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
+import { Collection, type CollectionSession, type Revision } from "./Pagination";
 
 const states = {
   queued: "Queued", running: "In progress", interrupted: "Interrupted",
@@ -20,13 +21,18 @@ export type Job = {
   error?: string;
   missing: boolean;
   record?: string;
+  note?: string;
   standalone: boolean;
   destination?: string;
   created: number;
 };
 
 type Props = {
-  jobs: Job[];
+  session: CollectionSession;
+  revision: Revision;
+  activeOnly: boolean;
+  setActiveOnly: (active: boolean) => void;
+  activeCount: number;
   settings: () => void;
   compose: (id: string) => void;
   openNote: (id: string) => void;
@@ -35,10 +41,11 @@ type Props = {
   record: (job: Job) => void;
   setup: () => void;
   busy: boolean;
-  refresh: () => Promise<void>;
+  refresh: () => void;
 };
 
-export function Processing({ settings, compose, openNote, jobs, model, open, record, setup, busy, refresh }: Props) {
+export function Processing({ settings, compose, openNote, session, revision, activeOnly, setActiveOnly, activeCount,
+  model, open, record, setup, busy, refresh }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -60,14 +67,11 @@ export function Processing({ settings, compose, openNote, jobs, model, open, rec
       }
       await invoke("retry_job", { id: job.id, attempt: job.attempt, replacement, model });
     } catch (reason) { setError(String(reason)); }
-    finally { setPending(false); await refresh(); }
+    finally { setPending(false); refresh(); }
   }
 
-  return <>
-    <h1>Processing</h1>
-    {error && <p role="alert">{error}</p>}
-    {!jobs.length && <p>No jobs yet</p>}
-    {jobs.map(job => {
+  function cards(jobs: Job[]) {
+    return jobs.map(job => {
       const generating = job.stage === "generate";
       const steps: Job["stage"][] = [];
       if (!job.standalone) {
@@ -76,7 +80,7 @@ export function Processing({ settings, compose, openNote, jobs, model, open, rec
       }
       if (job.destination) steps.push("generate");
       const failed = job.status === "failed" || job.status === "interrupted";
-      return <section className="job stack" key={job.id}>
+      return <section className="job stack" key={job.id} data-row-id={job.id}>
         <header><strong>{job.name}</strong><span className="badge">{states[job.status]}</span></header>
         <p>{job.course}{!job.standalone && " · Whisper " + job.model}{job.destination && " · " + job.destination} · {new Date(job.created * 1000).toLocaleString("en")}</p>
         <div className="steps">{steps.map((step, index) => {
@@ -86,15 +90,15 @@ export function Processing({ settings, compose, openNote, jobs, model, open, rec
           </span>;
         })}</div>
         {job.error && <p role="alert">{job.error}</p>}
-        {job.record && <button className="back" onClick={() => open(job.record!)}>Open transcript →</button>}
-        {generating && job.status === "complete" && <button className="primary" onClick={() => openNote(job.id)}>Open note →</button>}
+        {job.record && <button className="back" data-row-action={job.id + ":transcript"} onClick={() => open(job.record!)}>Open transcript →</button>}
+        {job.note && <button className="primary" data-row-action={job.id + ":note"} onClick={() => openNote(job.note!)}>Open note →</button>}
         {generating && !job.record && <p>Source unavailable</p>}
         {failed && generating && job.record && <>
           <p>The provider may have processed this request. A retry may incur a separate charge. It uses the saved text and original settings. To use a different model, update the profile and create a new note.</p>
           <div className="actions">
-            <button className="primary" disabled={pending} onClick={() => retry(job)}>Retry generation</button>
-            <button className="secondary" onClick={settings}>Provider settings</button>
-            <button className="secondary" onClick={() => compose(job.record!)}>New note</button>
+            <button className="primary" disabled={pending} data-row-action={job.id + ":retry"} onClick={() => retry(job)}>Retry generation</button>
+            <button className="secondary" data-row-action={job.id + ":settings"} onClick={settings}>Provider settings</button>
+            <button className="secondary" data-row-action={job.id + ":compose"} onClick={() => compose(job.record!)}>New note</button>
           </div>
         </>}
         {failed && !generating && job.missing && <p>{job.kind === "mic"
@@ -108,6 +112,16 @@ export function Processing({ settings, compose, openNote, jobs, model, open, rec
           </>}
         </div>}
       </section>;
-    })}
-  </>;
+    });
+  }
+
+  return <div className="collection-page">
+    <h1>Processing</h1>
+    <Collection label="Processing" empty="No jobs yet" scope={{ kind: "jobs", active: activeOnly }}
+      session={session} revision={revision} render={cards} controls={<>
+        <button className="secondary" aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)}>All jobs</button>
+        <button className="secondary" aria-pressed={activeOnly} onClick={() => setActiveOnly(true)}>Active jobs · {activeCount}</button>
+        {error && <p role="alert">{error}</p>}
+      </>} />
+  </div>;
 }

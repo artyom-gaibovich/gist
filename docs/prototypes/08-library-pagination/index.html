@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="Midnight" data-accent="Blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gist · Library pagination prototype</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script defer src="fixtures.js"></script>
+  <script defer src="prototype.js"></script>
+</head>
+<body>
+  <header class="review">
+    <div class="variants" role="group" aria-label="Pager variant">
+      <button data-variant="full" aria-pressed="true">A · Numbered</button>
+      <button data-variant="compact" aria-pressed="false">B · Direct entry</button>
+    </div>
+    <div class="review-controls">
+      <select id="scenario" aria-label="Scenario">
+        <option value="standard">1,248 transcripts</option>
+        <option value="boundary">51 rows · boundary</option>
+        <option value="race">Delayed page 2</option>
+        <option value="failure">Fetch failure</option>
+        <option value="search">Future · Search</option>
+        <option value="trash">Future · Trash</option>
+      </select>
+      <select id="theme" aria-label="Theme"><option>Midnight</option><option>Graphite</option><option>Plum</option></select>
+      <select id="accent" aria-label="Accent"><option>Blue</option><option>Lavender</option><option>Pink</option><option>Amber</option></select>
+      <button class="tool" popovertarget="simulation">Simulate</button>
+      <button class="tool" id="reset">Reset</button>
+    </div>
+    <div id="simulation" popover>
+      <button data-sim="arrival">New job and transcript</button>
+      <button data-sim="remove">Remove last matching row</button>
+      <button data-sim="empty">Empty this collection</button>
+      <button data-sim="failure">Fail current request</button>
+      <button data-sim="failNext">Fail next request</button>
+      <button data-sim="restart">Restart session</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside id="sidebar" aria-label="Workspace navigation"></aside>
+    <main id="main"></main>
+  </div>
+  <div class="sr-only" id="announcement" role="status" aria-atomic="true"></div>
+  <dialog id="jump-dialog" aria-labelledby="jump-title">
+    <form id="jump-form" novalidate>
+      <h2 id="jump-title">Go to page</h2>
+      <label id="jump-label" for="jump-input"></label>
+      <input id="jump-input" name="page" type="text" inputmode="numeric" autocomplete="off" aria-describedby="jump-error">
+      <p class="entry-error" id="jump-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-jump">Cancel</button><button class="primary" type="submit">Go</button></div>
+    </form>
+  </dialog>
+  <dialog id="remove-dialog" aria-labelledby="remove-title">
+    <form method="dialog">
+      <h2 id="remove-title">Move matching items to Trash?</h2>
+      <p id="remove-description"></p>
+      <div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button class="danger" value="confirm">Move to Trash</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

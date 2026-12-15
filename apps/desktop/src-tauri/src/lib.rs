@@ -1,8 +1,9 @@
 mod cloud;
+mod collection;
 mod notes;
 mod prompts;
 mod queue;
-use queue::{enqueue, jobs, retry_job};
+use queue::{enqueue, retry_job};
 mod youtube;
 use youtube::download_video;
 mod microphone;
@@ -67,20 +68,6 @@ fn check_files(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
     Ok(paths)
 }
 
-#[tauri::command]
-fn library(data: tauri::State<'_, Data>) -> Result<Vec<store::Record>, &'static str> {
-    store::open(&data.0.join("library.sqlite"))
-        .and_then(|db| store::library(&db))
-        .map_err(|_| media::STORAGE)
-}
-
-#[tauri::command]
-fn transcript(data: tauri::State<'_, Data>, id: String) -> Result<String, &'static str> {
-    store::open(&data.0.join("library.sqlite"))
-        .and_then(|db| store::transcript(&db, &id))
-        .map_err(|_| media::STORAGE)
-}
-
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -91,9 +78,14 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            collection::collection_page,
+            collection::workspace_summary,
+            collection::transcript_detail,
+            collection::note_detail,
+            collection::note_source,
+            collection::note_sources_page,
             notes::create_note,
             notes::retry_note,
-            notes::notes,
             prompts::prompts,
             prompts::change_prompt,
             cloud::check_connection,
@@ -109,10 +101,7 @@ pub fn run() {
             pick_files,
             check_files,
             enqueue,
-            jobs,
-            retry_job,
-            library,
-            transcript
+            retry_job
         ])
         .run(tauri::generate_context!())
         .expect("Could not launch Gist");

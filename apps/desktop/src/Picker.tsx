@@ -11,9 +11,18 @@ type Props = {
   create?: boolean;
   multiple?: boolean;
   disabled?: boolean;
+  optionLabel?: (value: string) => string;
+  results?: {
+    search: (term: string) => void;
+    move: (page: number) => void;
+    page: number;
+    count: number;
+    status: string;
+    retry?: () => void;
+  };
 };
 
-export function Picker({ label, title, options, selected, choose, search, placeholder, create, multiple, disabled }: Props) {
+export function Picker({ label, title, options, selected, choose, search, placeholder, create, multiple, disabled, results, optionLabel }: Props) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -21,7 +30,7 @@ export function Picker({ label, title, options, selected, choose, search, placeh
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const term = query.trim();
-  const values = options.filter(code => code.toLowerCase().includes(term.toLowerCase()));
+  const values = results ? options : options.filter(code => code.toLowerCase().includes(term.toLowerCase()));
   if (create && term && !values.includes(term)) values.unshift(term);
   if (multiple && !term) values.unshift("");
 
@@ -68,12 +77,14 @@ export function Picker({ label, title, options, selected, choose, search, placeh
     if (open) document.getElementById(id + index)?.scrollIntoView({ block: "nearest" });
   }, [open, index, query]);
 
-  const active = values.length ? id + index : undefined;
+  const highlighted = Math.min(index, values.length - 1);
+  const active = highlighted >= 0 ? id + highlighted : undefined;
   return <>
     <button type="button" className="trigger" ref={button} disabled={disabled}
       aria-haspopup="listbox" aria-label={title.startsWith(label + " · ") ? title : label + " · " + title} aria-expanded={open}
       aria-controls={open ? id : undefined} onClick={() => {
         setQuery("");
+        results?.search("");
         setIndex(multiple ? 0 : Math.max(0, options.indexOf(selected[0])));
         setOpen(!open);
       }}><span>{title}</span>⌄</button>
@@ -82,31 +93,49 @@ export function Picker({ label, title, options, selected, choose, search, placeh
       aria-activedescendant={search ? undefined : active} id={search ? undefined : id}
       onKeyDown={e => {
         if (e.nativeEvent.isComposing) return;
-        if (e.key === "Tab") return close();
+        if (e.key === "Tab") {
+          if (!results) close();
+          return;
+        }
         if (!["ArrowDown", "ArrowUp", "Enter", "Escape"].includes(e.key)) return;
         e.preventDefault();
         if (e.key === "Escape") return close();
+        if (results && e.target instanceof HTMLButtonElement) {
+          if (e.key === "Enter") e.target.click();
+          return;
+        }
         if (!values.length) return;
-        if (e.key === "Enter") return select(values[index]);
-        setIndex((index + (e.key === "ArrowDown" ? 1 : -1) + values.length) % values.length);
+        if (e.key === "Enter") return select(values[highlighted]);
+        setIndex((highlighted + (e.key === "ArrowDown" ? 1 : -1) + values.length) % values.length);
       }}>
       {search && <input role="combobox" aria-controls={id} aria-expanded="true"
         aria-activedescendant={active} aria-label={label}
         placeholder={placeholder ?? (create ? "Find or enter a code" : "Search by code")} value={query}
-        onChange={e => { setQuery(e.target.value); setIndex(0); }} />}
+        onChange={e => { setQuery(e.target.value); results?.search(e.target.value); setIndex(0); }} />}
       <div className="options" role={search ? "listbox" : undefined} id={search ? id : undefined}
         aria-multiselectable={multiple} aria-label={label}>
-        {!values.length && <p>No matches</p>}
+        {!values.length && !results && <p>No matches</p>}
         {values.map((value, i) => {
           const checked = value ? selected.includes(value) : !selected.length;
           return <div id={id + i} key={value} role="option" aria-selected={checked}
-            className={index === i ? "highlight" : ""} onMouseDown={e => e.preventDefault()}
+            className={highlighted === i ? "highlight" : ""} onMouseDown={e => e.preventDefault()}
             onClick={() => select(value)}>
-            {value ? create && !options.includes(value) ? "New course · " + value : value : "All courses"}
+            {value ? create && !options.includes(value) ? "New course · " + value : optionLabel?.(value) ?? value : "All courses"}
             {checked && <span>✓</span>}
           </div>;
         })}
       </div>
+      {results && <div className="picker-pages">
+        <p role="status">{results.status}</p>
+        {results.retry ? <button className="secondary" type="button" onClick={results.retry}>Retry</button> : results.count > 1 && <>
+          <button type="button" className="secondary" disabled={results.page <= 1} onClick={() => {
+            setIndex(0); results.move(results.page - 1); menu.current?.querySelector("input")?.focus();
+          }}>Previous</button>
+          <button type="button" className="secondary" disabled={results.page >= results.count} onClick={() => {
+            setIndex(0); results.move(results.page + 1); menu.current?.querySelector("input")?.focus();
+          }}>Next</button>
+        </>}
+      </div>}
     </div>}
   </>;
 }

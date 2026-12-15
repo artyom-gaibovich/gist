@@ -1,5 +1,5 @@
 use crate::{media::Source, model::Model};
-use rusqlite::{Connection, Result, params};
+use rusqlite::{Connection, OptionalExtension, Result, Row, params};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use uuid::Uuid;
@@ -122,6 +122,7 @@ pub struct Job {
     kind: String,
     missing: bool,
     record: Option<String>,
+    note: Option<String>,
     destination: Option<String>,
     standalone: bool,
     attempt: i64,
@@ -143,42 +144,67 @@ fn decode<T: serde::de::DeserializeOwned>(s: String) -> Result<T> {
     serde_json::from_str(&s).map_err(|_| rusqlite::Error::InvalidQuery)
 }
 
+#[cfg(test)]
 pub fn jobs(db: &Connection) -> Result<Vec<Job>> {
-    db.prepare(
-        "SELECT j.id,name,course,tags,model,stage,status,error,source,attempt,j.created,r.id,
-          json_extract(snapshot,'$.provider') || ' · ' || json_extract(snapshot,'$.model'),
-          coalesce(n.standalone,0)
-        FROM jobs j LEFT JOIN notes n ON n.job=j.id
-        LEFT JOIN records r ON r.id=CASE WHEN n.job IS NULL THEN j.id ELSE n.record END
-        ORDER BY j.rowid DESC",
-    )?
-    .query_map([], |r| {
-        let source: Option<Source> = r.get::<_, Option<String>>(8)?.map(decode).transpose()?;
-        let (kind, missing) = match source {
+    db.prepare(&format!("{JOB_QUERY} ORDER BY j.rowid DESC"))?
+        .query_map([], |row| read_job(row).map(JobSource::resolve))?
+        .collect()
+}
+
+const JOB_QUERY: &str =
+    "SELECT j.id,j.name,j.course,j.tags,j.model,j.stage,j.status,j.error,j.source,j.attempt,j.created,r.id,
+            json_extract(snapshot,'$.provider') || ' · ' || json_extract(snapshot,'$.model'),
+            coalesce(n.standalone,0), CASE WHEN n.body IS NOT NULL THEN n.job END
+     FROM jobs j LEFT JOIN notes n ON n.job=j.id
+     LEFT JOIN records r ON r.id=CASE WHEN n.job IS NULL THEN j.id ELSE n.record END";
+
+pub struct JobSource {
+    job: Job,
+    source: Option<Source>,
+}
+
+impl JobSource {
+    pub fn resolve(mut self) -> Job {
+        let (kind, missing) = match self.source {
             Some(Source::Youtube(_)) => ("youtube", false),
             Some(Source::Mic(path)) => ("mic", !path.is_file()),
             Some(Source::File(path)) => ("file", !path.is_file()),
             None => ("file", true),
         };
-        Ok(Job {
-            id: r.get(0)?,
-            name: r.get(1)?,
-            course: r.get(2)?,
-            tags: decode(r.get(3)?).unwrap_or_default(),
-            model: r.get(4)?,
-            stage: r.get(5)?,
-            status: r.get(6)?,
-            error: r.get(7)?,
-            kind: kind.into(),
-            missing,
-            attempt: r.get(9)?,
-            created: r.get(10)?,
-            record: r.get(11)?,
-            destination: r.get(12)?,
-            standalone: r.get(13)?,
-        })
-    })?
-    .collect()
+        self.job.kind = kind.into();
+        self.job.missing = missing;
+        self.job
+    }
+}
+
+fn read_job(row: &Row<'_>) -> Result<JobSource> {
+    let source = row.get::<_, Option<String>>(8)?.map(decode).transpose()?;
+    Ok(JobSource {
+        source,
+        job: Job {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            course: row.get(2)?,
+            tags: decode(row.get(3)?).unwrap_or_default(),
+            model: row.get(4)?,
+            stage: row.get(5)?,
+            status: row.get(6)?,
+            error: row.get(7)?,
+            kind: String::new(),
+            missing: false,
+            attempt: row.get(9)?,
+            created: row.get(10)?,
+            record: row.get(11)?,
+            destination: row.get(12)?,
+            standalone: row.get(13)?,
+            note: row.get(14)?,
+        },
+    })
+}
+
+pub fn job_sources(db: &Connection, ids: &[String]) -> Result<Vec<JobSource>> {
+    let mut statement = db.prepare(&format!("{JOB_QUERY} WHERE j.id=?1"))?;
+    ids.iter().map(|id| statement.query_row([id], read_job)).collect()
 }
 
 fn first_step(source: &Source) -> &'static str {
@@ -329,52 +355,119 @@ pub fn complete(
     tx.commit()
 }
 
+#[cfg(test)]
 pub fn library(db: &Connection) -> Result<Vec<Record>> {
-    db.prepare(
-        "SELECT r.id,j.name,j.course,j.tags,r.language,r.created
-                FROM records r JOIN jobs j ON j.id=r.id ORDER BY r.created DESC,r.rowid DESC",
-    )?
-    .query_map([], |row| {
-        Ok(Record {
-            id: row.get(0)?,
-            name: row.get(1)?,
-            course: row.get(2)?,
-            tags: serde_json::from_str(&row.get::<_, String>(3)?).unwrap_or_default(),
-            language: row.get(4)?,
-            created: row.get(5)?,
-        })
-    })?
-    .collect()
+    db.prepare(&format!("{RECORD_QUERY} ORDER BY r.created DESC,r.rowid DESC"))?
+        .query_map([], read_record)?
+        .collect()
+}
+
+const RECORD_QUERY: &str = "SELECT r.id,j.name,j.course,j.tags,r.language,r.created
+                            FROM records r JOIN jobs j ON j.id=r.id";
+
+fn read_record(row: &Row<'_>) -> Result<Record> {
+    Ok(Record {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        course: row.get(2)?,
+        tags: decode(row.get(3)?).unwrap_or_default(),
+        language: row.get(4)?,
+        created: row.get(5)?,
+    })
+}
+
+pub fn record(db: &Connection, id: &str) -> Result<Option<Record>> {
+    db.query_row(&format!("{RECORD_QUERY} WHERE r.id=?1"), [id], read_record)
+        .optional()
 }
 
 pub fn transcript(db: &Connection, id: &str) -> Result<String> {
+    let mut words = Vec::new();
+    if read_segments(db, id, |text| words.push(text))? {
+        Ok(words.join(" "))
+    } else {
+        Ok(String::new())
+    }
+}
+
+pub fn usable_transcript(db: &Connection, id: &str) -> Result<bool> {
+    read_segments(db, id, |_| {})
+}
+
+fn read_segments(db: &Connection, id: &str, mut accept: impl FnMut(String)) -> Result<bool> {
     let mut query = db.prepare(
         "SELECT position,start_ms,end_ms,text FROM segments
                                 WHERE record_id=?1 ORDER BY position",
     )?;
     let mut rows = query.query([id])?;
-    let mut words = Vec::new();
+    let mut position = 0;
     let mut previous = 0;
     while let Some(row) = rows.next()? {
         let start: i64 = row.get(1)?;
         let end: i64 = row.get(2)?;
         let text: String = row.get(3)?;
-        if row.get::<_, usize>(0)? != words.len()
+        if row.get::<_, usize>(0)? != position
             || start < previous
             || end <= start
             || text.trim().is_empty()
         {
-            return Ok(String::new());
+            return Ok(false);
         }
-        words.push(text);
+        accept(text);
+        position += 1;
         previous = end;
     }
-    Ok(words.join(" "))
+    Ok(position > 0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn existing_v4_library_survives_reopen_and_rollback() -> Result<()> {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("library.sqlite");
+        let mut db = open(&path)?;
+        db.execute_batch(
+            r#"INSERT INTO jobs(id,name,course,tags,stage,status,created,attempt) VALUES
+                ('combined','Lecture','CS-201','["seminar"]','generate','complete',100,2),
+                ('standalone','Lecture','CS-201','[]','generate','interrupted',110,3),
+                ('waiting','Field recording','CS-202','[]','prepare','queued',120,1);
+             INSERT INTO records VALUES('combined','ru',101);
+             INSERT INTO segments VALUES('combined',0,0,500,'Привет'),('combined',1,500,700,'archive');
+             INSERT INTO prompts VALUES('custom','Seminar','Use the original language.');
+             UPDATE default_prompt SET prompt='custom';
+             UPDATE preferences SET provider='OpenAI';
+             INSERT INTO notes VALUES
+                ('combined','combined',0,'{"provider":"OpenAI","model":"m","name":"Original","body":"Frozen prompt","instruction":"Include examples"}','Saved note',105),
+                ('standalone','combined',1,'{"provider":"OpenAI","model":"m","name":"Seminar","body":"Use the original language.","instruction":""}',NULL,NULL);"#,
+        )?;
+        let snapshot = |db: &Connection| -> Result<Vec<Vec<Vec<rusqlite::types::Value>>>> {
+            ["jobs", "records", "segments", "prompts", "default_prompt", "providers", "preferences", "notes"]
+                .into_iter()
+                .map(|table| {
+                    let mut query = db.prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))?;
+                    let columns = query.column_count();
+                    query.query_map([], |row| (0..columns).map(|column| row.get(column)).collect())?
+                        .collect()
+                })
+                .collect()
+        };
+        let original = snapshot(&db)?;
+        {
+            let tx = db.transaction()?;
+            tx.execute("UPDATE notes SET body='temporary' WHERE job='combined'", [])?;
+            assert!(tx.execute("UPDATE segments SET end_ms=-1", []).is_err());
+        }
+        drop(db);
+        for _ in 0..2 {
+            let db = open(&path)?;
+            assert_eq!(snapshot(&db)?, original);
+            assert_eq!(db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))?, 4);
+        }
+        Ok(())
+    }
 
     #[test]
     fn upgrade_v2_preserves_transcript_and_pending_queue() -> Result<()> {

@@ -110,13 +110,6 @@ pub fn start(app: &tauri::App, data: &Path) -> Result<(), Box<dyn std::error::Er
     Ok(())
 }
 
-#[tauri::command]
-pub fn jobs(data: tauri::State<'_, Data>) -> Result<Vec<store::Job>, &'static str> {
-    store::open(&data.0.join("library.sqlite"))
-        .and_then(|db| store::jobs(&db))
-        .map_err(|_| STORAGE)
-}
-
 fn check(source: &mut Source, data: &Path) -> Result<(), &'static str> {
     match source {
         Source::Youtube(url) => *url = youtube::canonical(url)?,

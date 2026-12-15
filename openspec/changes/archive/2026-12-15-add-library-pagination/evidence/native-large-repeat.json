@@ -1,0 +1,185 @@
+{
+  "viewport": [
+    1200,
+    772
+  ],
+  "platform": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "cold_first_rows_ms": 327,
+  "global": {
+    "courses": 120,
+    "activeJobs": 0
+  },
+  "series": [
+    {
+      "label": "Transcripts",
+      "position": "first",
+      "page": 1,
+      "warmup": 3,
+      "samples": [
+        32,
+        34,
+        33,
+        33,
+        33,
+        33,
+        32,
+        33,
+        33,
+        33,
+        32,
+        33,
+        33,
+        34,
+        33
+      ],
+      "p95_ms": 34,
+      "payload_bytes": 1176,
+      "rows": 10
+    },
+    {
+      "label": "Transcripts",
+      "position": "middle",
+      "page": 250,
+      "warmup": 3,
+      "samples": [
+        33,
+        33,
+        33,
+        33,
+        32,
+        33,
+        33,
+        33,
+        50,
+        32,
+        33,
+        33,
+        33,
+        33,
+        33
+      ],
+      "p95_ms": 50,
+      "payload_bytes": 1148,
+      "rows": 10
+    },
+    {
+      "label": "Transcripts",
+      "position": "last",
+      "page": 500,
+      "warmup": 3,
+      "samples": [
+        33,
+        33,
+        32,
+        33,
+        33,
+        32,
+        33,
+        33,
+        33,
+        34,
+        32,
+        32,
+        33,
+        33,
+        32
+      ],
+      "p95_ms": 34,
+      "payload_bytes": 1142,
+      "rows": 10
+    },
+    {
+      "label": "Notes",
+      "position": "first",
+      "page": 1,
+      "warmup": 3,
+      "samples": [
+        50,
+        66,
+        50,
+        50,
+        50,
+        66,
+        67,
+        66,
+        50,
+        50,
+        50,
+        50,
+        50,
+        67,
+        50
+      ],
+      "p95_ms": 67,
+      "payload_bytes": 3376,
+      "rows": 10
+    },
+    {
+      "label": "Notes",
+      "position": "middle",
+      "page": 500,
+      "warmup": 3,
+      "samples": [
+        66,
+        82,
+        101,
+        103,
+        2000,
+        66,
+        66,
+        66,
+        67,
+        68,
+        65,
+        66,
+        66,
+        67,
+        66
+      ],
+      "p95_ms": 2000,
+      "payload_bytes": 3455,
+      "rows": 10
+    },
+    {
+      "label": "Notes",
+      "position": "last",
+      "page": 1000,
+      "warmup": 3,
+      "samples": [
+        66,
+        98,
+        67,
+        66,
+        150,
+        66,
+        66,
+        66,
+        67,
+        68,
+        66,
+        66,
+        49,
+        66,
+        66
+      ],
+      "p95_ms": 150,
+      "payload_bytes": 3479,
+      "rows": 10
+    }
+  ],
+  "peak_app_rss_kib": 123104,
+  "size": "large",
+  "transcripts": 5000,
+  "notes": 10000,
+  "disk_bytes": 126849024,
+  "segment_text_bytes": 56707280,
+  "max_transcript_bytes": 159360,
+  "note_text_bytes": 44822624,
+  "max_note_bytes": 16599,
+  "index_requests": [
+    {
+      "restart": false,
+      "referer": null
+    }
+  ]
+}

@@ -5,7 +5,7 @@ use crate::{
     queue::Queue,
     store,
 };
-use rusqlite::{Connection, OptionalExtension, Result, params};
+use rusqlite::{Connection, OptionalExtension, Result, Row, params};
 use serde::{Deserialize, Serialize};
 
 const UNAVAILABLE: &str = "Transcript unavailable. Select another transcript.";
@@ -103,31 +103,31 @@ pub struct Note {
     created: i64,
 }
 
+#[cfg(test)]
 fn list(db: &Connection) -> Result<Vec<Note>> {
-    db.prepare(
-        "SELECT n.job,r.id,j.name,n.snapshot,n.body,n.created FROM notes n
-        JOIN jobs j ON j.id=n.job LEFT JOIN records r ON r.id=n.record
-        WHERE n.body IS NOT NULL ORDER BY n.created DESC,n.rowid DESC",
-    )?
-    .query_map([], |r| {
-        Ok(Note {
-            id: r.get(0)?,
-            record: r.get(1)?,
-            title: r.get(2)?,
-            snapshot: serde_json::from_str(&r.get::<_, String>(3)?)
-                .map_err(|_| rusqlite::Error::InvalidQuery)?,
-            body: r.get(4)?,
-            created: r.get(5)?,
-        })
-    })?
-    .collect()
+    db.prepare(&format!("{NOTE_QUERY} ORDER BY n.created DESC,n.rowid DESC"))?
+        .query_map([], read_note)?
+        .collect()
 }
 
-#[tauri::command]
-pub fn notes(data: tauri::State<'_, Data>) -> std::result::Result<Vec<Note>, &'static str> {
-    store::open(&data.0.join("library.sqlite"))
-        .and_then(|db| list(&db))
-        .map_err(|_| STORAGE)
+const NOTE_QUERY: &str = "SELECT n.job,r.id,j.name,n.snapshot,n.body,n.created FROM notes n
+    JOIN jobs j ON j.id=n.job LEFT JOIN records r ON r.id=n.record WHERE n.body IS NOT NULL";
+
+fn read_note(row: &Row<'_>) -> Result<Note> {
+    Ok(Note {
+        id: row.get(0)?,
+        record: row.get(1)?,
+        title: row.get(2)?,
+        snapshot: serde_json::from_str(&row.get::<_, String>(3)?)
+            .map_err(|_| rusqlite::Error::InvalidQuery)?,
+        body: row.get(4)?,
+        created: row.get(5)?,
+    })
+}
+
+pub fn detail(db: &Connection, id: &str) -> Result<Option<Note>> {
+    db.query_row(&format!("{NOTE_QUERY} AND n.job=?1"), [id], read_note)
+        .optional()
 }
 
 pub struct Attempt {
