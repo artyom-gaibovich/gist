@@ -411,24 +411,26 @@ function App() {
               </div>)}
               </>}
             </div>
-            <form className="stack" onSubmit={event => { event.preventDefault(); void submit(); }}>
+            <form id="transcript-form" className="stack" onSubmit={event => { event.preventDefault(); void submit(); }}>
               <div className="metadata">
                 <div className="code">Course code
                   <Picker label="Course code" title={course || "Select"} options={codes}
                     disabled={busy || !!retake} selected={[course]} search create choose={setCourse} />
                 </div>
-                <label>Tags<input disabled={busy || !!retake} placeholder="Comma-separated"
+                <label>Tags<input disabled={busy || !!retake} placeholder="lecture, notes"
                   value={tags} onChange={event => setTags(event.target.value)} /></label>
               </div>
               {!retake && <label className="toggle"><input type="checkbox" checked={combined} disabled={!!progress}
                 onChange={e => e.target.checked ? setCombined(true) : resetNote()} />Create a note after transcription</label>}
               {combined && <NoteFields form={form} settings={provider} />}
-              <button className="primary" disabled={!model || !!progress || (combined && !form.snapshot)}>
-                {submitLabel()}
-              </button>
             </form>
           </div>
           <ModelSetup onReady={setModel} busy={busy} />
+          </div>
+          <div className="intake-actions">
+            <button type="submit" form="transcript-form" className="primary" disabled={!model || !!progress || (combined && !form.snapshot)}>
+              {submitLabel()}
+            </button>
           </div>
         </section>
         {!detail && page === "library" && <Collection<RecordSummary> label="Transcripts" empty="No transcripts yet"

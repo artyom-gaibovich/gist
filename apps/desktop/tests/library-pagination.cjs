@@ -152,15 +152,22 @@ async function check(browser, width, height, full) {
   const geometry = await page.evaluate(() => {
     const box = selector => document.querySelector(selector).getBoundingClientRect();
     const intake = document.querySelector(".intake-scroll");
+    const submit = box('button[form="transcript-form"]');
     return {
       footer: box(".collection-pager").bottom,
       first: Math.min(box(".collection-rows").bottom, box("tbody tr").bottom) - box("tbody tr").top,
       intake: intake.scrollHeight > intake.clientHeight,
+      submitVisible: submit.top >= box("#intake").top && submit.bottom <= box("#intake").bottom &&
+        submit.right <= box("#intake").right && submit.bottom < box(".collection-pane").top &&
+        !intake.contains(document.querySelector('button[form="transcript-form"]')),
       fits: document.documentElement.scrollWidth <= innerWidth,
     };
   });
-  assert.ok(geometry.footer <= height && geometry.first >= 26 && geometry.fits, JSON.stringify(geometry));
+  assert.ok(geometry.footer <= height && geometry.first >= 26 && geometry.fits && geometry.submitVisible, JSON.stringify(geometry));
   if (height === 550) assert.ok(geometry.intake);
+  await page.getByRole("button", { name: "Create transcript →", exact: true }).click();
+  await page.getByText("Enter a course code and at least one tag.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
   await go(37, true);
   await range("901–925 of 1,248");
   if (process.env.GIST_SCREENSHOTS) await page.screenshot({
