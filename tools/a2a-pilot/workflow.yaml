@@ -1,0 +1,15 @@
+description: @DESCRIPTION@
+outputs:
+  verification: ${@ROLE2@.outputs.verdict}
+  digest: ${@ROLE2@.outputs.digest}
+steps:
+  - id: @ROLE0@
+    run: curl -q -fsS --noproxy '*' --max-time 120 -X POST @LOCAL@/@ROLE0@
+  - id: @ROLE1@
+    depends: @ROLE0@
+    run: curl -q -fsS --noproxy '*' --max-time 120 -X POST @LOCAL@/@ROLE1@
+  - id: @ROLE2@
+    depends: @ROLE1@
+    run: |
+      curl -q -fsS --noproxy '*' --max-time 120 -X POST @LOCAL@/@ROLE2@ > "$DAGU_OUTPUT_FILE"
+    outputs: [{name: verdict}, {name: digest}]

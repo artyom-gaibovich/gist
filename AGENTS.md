@@ -30,3 +30,7 @@ Gist is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeScrip
 
 - For an authorized publication, follow the [Gist macOS release workflow](.agents/skills/desktop-build/SKILL.md#publish-a-macos-release) through GitHub asset verification. A Git push publishes source. Shipping the desktop app also requires publishing the freshly built DMG, its checksum, and the matching third-party materials on GitHub Releases.
 - After a desktop code or UI change, build the release DMG from the exact commit being tagged. Confirm that the download link resolves to that release and that the downloaded image matches the locally verified checksum.
+
+## Task delivery
+
+For a request to commit, push a topic branch, open a PR or ship a build, use the [delivery instructions](tools/a2a-pilot/README.md#delivery). Carry the requested endpoint through the task without asking for individual Git or build commands. Start the task in its own worktree. Keep planning-only requests read-only. Report the exact commit, remote verification, artifact path and any remaining blockers. Owner acceptance applies to a specific candidate. Only publish when the owner authorizes publication.
