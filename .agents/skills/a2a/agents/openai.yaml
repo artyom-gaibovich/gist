@@ -1,0 +1,4 @@
+interface:
+  display_name: "A2A"
+  short_description: "Задачи, проверка и доставка через OpenCode"
+  default_prompt: "$a2a список"

@@ -1,5 +1,6 @@
 """Ephemeral loopback Dagu + OpenCode experiment for macOS."""
 import argparse
+import project
 import hashlib
 import http.client
 import json
@@ -135,32 +136,33 @@ paths:
 
 
 def plan_args():
-    parser = argparse.ArgumentParser(prog="pilot.sh plan", allow_abbrev=False,
-        description="Preview an explicit file set. No dispatch without --mock or --live SHA256.")
-    parser.add_argument("files", nargs="+", help="Brief first, then UTF-8 files relative to the project root")
+    command = sys.argv[1]
+    parser = argparse.ArgumentParser(prog="pilot.sh " + command, allow_abbrev=False,
+        description="Preview the inputs. No dispatch without --mock or --live SHA256.")
+    parser.set_defaults(command=command)
+    if command == "task":
+        parser.add_argument("brief", nargs="?", help="Unique number, filename stem or relative path")
+        parser.add_argument("--list", action="store_true", help="List local briefs")
+        parser.add_argument("--text", help="Inline assignment instead of a file")
+        parser.add_argument("--include", action="append", default=[], metavar="FILE")
+        parser.add_argument("--exact", action="store_true", help="Skip automatic context")
+        parser.add_argument("--route", choices=project.ROUTES, default="auto")
+    else:
+        parser.add_argument("files", nargs="+", help="Brief followed by explicit context files")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--mock", action="store_true", help="Three local OpenCode sessions with fixed replies")
     mode.add_argument("--live", metavar="SHA256", help="Send reviewed inputs to AITunnel, up to 3 paid calls")
     args = parser.parse_args(sys.argv[2:])
     sections = re.split(r"^## (\w+)\n", (HERE/"roles.md").read_text(), flags=re.M)
     prompts = dict(zip(sections[1::2], sections[2::2]))
-    files = []
-    total = 0
-    for name in args.files:
-        path = Path(name)
-        if (path.is_absolute() or any(part.startswith(".") for part in path.parts)
-                or path.absolute() != path.resolve() or not path.is_file()
-                or path.suffix.lower() not in {".md", ".txt", ".yaml", ".yml", ".rs", ".go", ".py",
-                    ".ts", ".tsx", ".js", ".jsx", ".css", ".java", ".sql", ".swift", ".kt", ".cs"}):
-            parser.error(f"Expected a relative, non-hidden source or document without symlinks: {name}")
-        total += path.stat().st_size
-        if total > 180000:
-            parser.error("Limit is 180000 bytes. Narrow the context.")
-        raw = path.read_bytes()
-        files.append(dict(path=str(path), text=raw.decode("utf-8")))
+    files, total, skipped = project.inputs(args)
     packet = dict(files=files, instructions={k: prompts[k].strip() for k in ("common", *Plan.roles)})
+    if command == "task":
+        packet["instructions"]["common"] += "\n" + project.ROUTES[args.route]
     digest = hashlib.sha256(encode(packet).encode()).hexdigest()
     manifest = dict(sha256=digest, files=[f["path"] for f in files], bytes=total)
+    if command == "task":
+        manifest.update(route=args.route, topic=project.topic(files), skipped=skipped)
     print(encode(manifest), flush=True)
     if args.live is None and not args.mock:
         return
@@ -191,6 +193,8 @@ def status():
     if not events:
         return
     print(events[0]["mode"], events[0]["files"][0], events[0]["sha256"])
+    if "topic" in events[0]:
+        print("Topic", events[0]["topic"], "route", events[0]["route"])
     reports = {}
     for event in events:
         kind = event["event"]
@@ -221,10 +225,10 @@ def main():
     os.umask(0o077)
     if sys.argv[1:2] == ["status"]:
         return status()
-    if sys.argv[1:2] == ["plan"]:
+    if sys.argv[1:2] in (["plan"], ["task"]):
         return plan_args()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
-        epilog="These options run the synthetic example. For a project use pilot.sh plan --help.")
+        epilog="These options run the synthetic example. For a project use pilot.sh task --help.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--mock",action="store_true",help="Local responses, no provider calls")
     mode.add_argument("--live",action="store_true",help="Up to three paid AITunnel calls")

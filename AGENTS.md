@@ -33,4 +33,6 @@ Gist is an Apple Silicon macOS app built with Tauri 2, Rust, React and TypeScrip
 
 ## Task delivery
 
+For A2A requests use the [a2a skill](.agents/skills/a2a/SKILL.md). Start in the current project. Use the brief or short request supplied by the owner. The [Russian guide](tools/a2a-pilot/README.ru.md) includes the short commands.
+
 For a request to commit, push a topic branch, open a PR or ship a build, use the [delivery instructions](tools/a2a-pilot/README.md#delivery). Carry the requested endpoint through the task without asking for individual Git or build commands. Start the task in its own worktree. Keep planning-only requests read-only. Report the exact commit, remote verification, artifact path and any remaining blockers. Owner acceptance applies to a specific candidate. Only publish when the owner authorizes publication.

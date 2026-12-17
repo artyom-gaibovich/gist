@@ -43,7 +43,19 @@ case "${1:-}" in
         command -v opencode
         exit 0
         ;;
-    --mock|--live|plan)
+    plan|task)
+        for arg in "$@"; do
+            case "$arg" in
+                --mock|--live|--live=*)
+                    if ! check_binary; then
+                        echo 'Run pilot.sh setup first.' >&2
+                        exit 1
+                    fi
+                    ;;
+            esac
+        done
+        ;;
+    --mock|--live)
         if ! check_binary; then
             echo 'Run sh tools/a2a-pilot/pilot.sh setup first.' >&2
             exit 1

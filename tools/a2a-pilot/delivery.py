@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import tomllib
+import project
 
 ROOT = Path.cwd()
 LOG = None
@@ -105,8 +106,28 @@ def gist_version(cwd):
     return version
 
 
+def project_checks(checkout, sha, config):
+    """Run trusted project commands from a disposable checkout, with a separate output directory."""
+    if not any(config.get(k) for k in ("checks", "build", "artifacts")):
+        return
+    out = Path(LOG.name).parent / sha / "artifacts"
+    out.mkdir(parents=True)
+    env = dict(os.environ, A2A_OUT=str(out), A2A_SHA=sha)
+    for stage in ("checks", "build"):
+        for command in config.get(stage, []):
+            event("PROJECT_STEP=" + stage)
+            call(*command, cwd=checkout, env=env)
+            clean(sha, checkout)
+    for name in config.get("artifacts", []):
+        artifact = out / name
+        require(artifact.is_file() and artifact.absolute() == artifact.resolve()
+                and artifact.stat().st_size, f"Missing or unsafe artifact: {name}")
+        event(f"ARTIFACT={artifact} SHA256={digest(artifact)}")
+
+
 def verify(sha, desktop=False, review=None):
     # A fresh checkout excludes stale helpers, ignored outputs and the original index.
+    config = project.profile()
     with tempfile.TemporaryDirectory(prefix="a2a-check-") as tmp:
         checkout = Path(tmp) / "source"
         call("git", "clone", "--local", "--no-checkout", "--quiet", ROOT, checkout)
@@ -114,6 +135,7 @@ def verify(sha, desktop=False, review=None):
         clean(sha, checkout)
         if (checkout / "openspec/config.yaml").is_file():
             call("openspec", "validate", "--all", "--strict", cwd=checkout)
+        project_checks(checkout, sha, config)
         if not desktop:
             clean(sha, checkout)
             return
@@ -134,7 +156,7 @@ def verify(sha, desktop=False, review=None):
         require(digest(source) == Path(str(source)+".sha256").read_text().split()[0],
                 "Local DMG checksum mismatch")
         out = Path(LOG.name).parent / sha
-        out.mkdir()
+        out.mkdir(exist_ok=True)
         image = out / f"Gist-{version}-arm64.dmg"
         shutil.copyfile(source, image)
         checksum = Path(str(image)+".sha256")
@@ -194,10 +216,13 @@ def deliver(args):
     require(git("remote", "get-url", "origin") == git("remote", "get-url", "--push", "origin"),
             "Origin fetch/push mismatch")
     ref = "refs/heads/" + branch
-    require(remote("refs/heads/" + args.into) == args.base, "Remote base changed. Reconcile and recheck.")
     previous = remote(ref)
-    require(previous in (None, sha), "Remote topic branch is already in use")
-    if not previous:
+    if previous != sha:
+        require(previous is None or previous == args.base, "Remote topic branch is already in use")
+        if previous is None:
+            require(remote("refs/heads/" + args.into) == args.base, "Remote base changed. Reconcile and recheck.")
+        else:
+            require(args.to == "push", "Reconcile a multi-commit PR against its original base first")
         call("git", "push", "--no-follow-tags", "origin", f"{sha}:{ref}")
     require(remote(ref) == sha, "Remote SHA mismatch")
     event(f"PUSHED={branch}@{sha}")
