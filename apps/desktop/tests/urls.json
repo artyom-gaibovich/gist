@@ -1,0 +1,11 @@
+[
+  ["https://example.org/study",true],["http://example.org/log",true],
+  ["HTTPS://Example.org:8443/path?q=1#n",true],["https://пример.рф/",true],
+  ["https://",false],["http:example.org",false],["https:///example.org",false],
+  ["https://user:pass@example.org",false],["https://@example.org/",false],
+  ["https://example.org:90000",false],["https://example.org/%zz",false],
+  ["https://example.org/a b",false],["https://example.org/\u0000",false],
+  ["https://example.org/\n",false],["https://example.org\\path",false],
+  ["/relative",false],["//example.org",false],["file:///Users",false],
+  ["javascript:alert(1)",false],["mailto:test@example.org",false],["data:text/plain,x",false]
+]

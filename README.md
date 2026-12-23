@@ -31,11 +31,12 @@ Turn recordings into transcripts and optional cloud notes on your Mac.
 - Transcribe audio and video files, microphone recordings, or a single YouTube video with Whisper running on your Mac.
 - Organize transcripts by course and tag, open the original speech in order, and copy a full transcript.
 - Generate a note from a saved transcript or request one at intake. Choose the provider, model, and prompt for each note.
+- Read saved notes offline in Preview or Markdown. Jump between headings and copy formatted text, plain text, the original Markdown or an individual code block.
 - Follow processing in the queue and retry failed steps. Completed transcripts stay accessible if note generation fails.
 
 ## Install on macOS
 
-**[Download Gist for Apple Silicon](https://github.com/artyom-gaibovich/gist/releases/download/0.3.2/Gist-0.3.2-arm64.dmg)** · macOS 15 or later
+**[Download Gist for Apple Silicon](https://github.com/artyom-gaibovich/gist/releases/download/0.4.0/Gist-0.4.0-arm64.dmg)** · macOS 15 or later
 
 See the [latest release](https://github.com/artyom-gaibovich/gist/releases/latest) for the checksum, and [GitHub Releases](https://github.com/artyom-gaibovich/gist/releases) for older versions. The DMG has an ad hoc signature. Gatekeeper can block the downloaded installer on another Mac.
 

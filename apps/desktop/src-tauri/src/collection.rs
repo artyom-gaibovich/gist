@@ -265,17 +265,13 @@ fn note_summaries(db: &Connection, ids: &[String]) -> Result<Vec<NoteSummary>> {
     let mut statement = db.prepare(
         "SELECT n.job,n.record,j.name,json_extract(n.snapshot,'$.name'),
                 json_extract(n.snapshot,'$.provider'),json_extract(n.snapshot,'$.model'),n.created,
-                substr(n.body,1,111)
+                substr(n.body,1,8193)
          FROM notes n JOIN jobs j ON j.id=n.job WHERE n.job=?1",
     )?;
     ids.iter()
         .map(|id| {
             statement.query_row([id], |r| {
-                let mut preview: String = r.get(7)?;
-                if let Some((index, _)) = preview.char_indices().nth(110) {
-                    preview.truncate(index);
-                    preview.push('…');
-                }
+                let preview = crate::document::excerpt(&r.get::<_, String>(7)?);
                 Ok(NoteSummary {
                     id: r.get(0)?,
                     record: r.get(1)?,
@@ -485,7 +481,15 @@ pub async fn note_detail(
     data: tauri::State<'_, Data>,
     id: String,
 ) -> std::result::Result<Option<notes::Note>, &'static str> {
-    local_read(data, move |db| notes::detail(db, &id)).await
+    let Some(mut note) = local_read(data, move |db| notes::detail(db, &id)).await? else {
+        return Ok(None);
+    };
+    let body = note.body.clone();
+    note.document = tauri::async_runtime::spawn_blocking(move || crate::document::project(&body))
+        .await
+        .ok()
+        .flatten();
+    Ok(Some(note))
 }
 
 #[tauri::command]
@@ -733,10 +737,31 @@ mod tests {
             (combined["record"].as_str(), combined["note"].as_str()),
             (Some("R0001"), Some("R0001"))
         );
+        let CollectionPage::Notes(all) = read_page(
+            &mut db,
+            Request {
+                scope: Scope::Notes,
+                page: 1,
+                size: 25,
+                anchor: None,
+            },
+        )?
+        else {
+            unreachable!()
+        };
+        assert_eq!(all.rows.last().unwrap().preview, linked.rows[2].preview);
         db.execute("DELETE FROM records WHERE id='R0001'", [])?;
+        let missing = note_summaries(&db, &["R0001".into()])?;
+        assert!(missing[0].record.is_none());
+        assert_eq!(missing[0].preview, linked.rows[2].preview);
         let orphan = serde_json::to_value(notes::detail(&db, "R0001")?).unwrap();
         assert!(orphan["record"].is_null());
         assert_eq!(orphan["body"], body);
+        let oversized = "a".repeat(2 * 1024 * 1024 + 1);
+        db.execute("UPDATE notes SET body=?1 WHERE job='R0001'", [&oversized])?;
+        let note = notes::detail(&db, "R0001")?.unwrap();
+        assert!(crate::document::project(&note.body).is_none());
+        assert_eq!(note.body, oversized);
         Ok(())
     }
 }

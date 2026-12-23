@@ -1,0 +1,21 @@
+QA reading 0 0 0 Worked examples
+QA reading 6 60103 589 ple size, the result was 36 per hundred.
+QA reading 12 120104 1179 on of the sample size in a second study?
+QA reading 18 180099 1769 ary size, the result was 68 per hundred.
+QA reading 24 240102 2359 w the cost depends on the type of error.
+QA reading 30 300106 2949 MermaidCopy codeInputModelLossUpdate
+QA reading 36 360110 3539 Experiment 4
+QA reading 42 420102 4128 Review question
+QA reading 48 480104 4718 Experiment 2
+QA reading 54 540102 5308 ing rate, the result was 98 per hundred.
+QA reading 60 600104 5898 MermaidCopy codeInputModelLossUpdate
+QA reading 66 660102 6488 a reversal in any of the smaller groups?
+QA reading 72 720104 7078 etting, measured change and assumptions.
+QA reading 78 780103 7668 ccuracy to estimate the relative change.
+QA reading 84 840101 8257 lit date, the result was 66 per hundred.
+QA reading 90 900098 8847 MermaidCopy codeInputModelLossUpdate
+QA reading 96 960098 9437 a reversal in any of the smaller groups?
+QA reading 102 1020097 10027 etting, measured change and assumptions.
+QA reading 108 1080098 10617 ccuracy to estimate the relative change.
+QA reading 114 1140102 11207 n window, the result was 58 per hundred.
+QA reading 120 1200104 11797  held-out results with your final model.

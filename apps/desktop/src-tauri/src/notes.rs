@@ -99,15 +99,18 @@ pub struct Note {
     record: Option<String>,
     title: String,
     snapshot: Snapshot,
-    body: String,
+    pub(crate) body: String,
+    pub(crate) document: Option<crate::document::Document>,
     created: i64,
 }
 
 #[cfg(test)]
 fn list(db: &Connection) -> Result<Vec<Note>> {
-    db.prepare(&format!("{NOTE_QUERY} ORDER BY n.created DESC,n.rowid DESC"))?
-        .query_map([], read_note)?
-        .collect()
+    db.prepare(&format!(
+        "{NOTE_QUERY} ORDER BY n.created DESC,n.rowid DESC"
+    ))?
+    .query_map([], read_note)?
+    .collect()
 }
 
 const NOTE_QUERY: &str = "SELECT n.job,r.id,j.name,n.snapshot,n.body,n.created FROM notes n
@@ -121,6 +124,7 @@ fn read_note(row: &Row<'_>) -> Result<Note> {
         snapshot: serde_json::from_str(&row.get::<_, String>(3)?)
             .map_err(|_| rusqlite::Error::InvalidQuery)?,
         body: row.get(4)?,
+        document: None,
         created: row.get(5)?,
     })
 }
@@ -321,6 +325,8 @@ mod tests {
                     assert_eq!(job.id, work.id);
                     process(&mut db, &job, |s, t| {
                         assert_eq!(s.provider, "AITUNNEL");
+                        assert_eq!(s.body, example().body);
+                        assert_eq!(s.instruction, example().instruction);
                         assert_eq!(t, "speech");
                         if i == 0 {
                             Err("offline")

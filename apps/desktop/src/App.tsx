@@ -1,3 +1,4 @@
+import { NoteReader } from "./NoteReader";
 import { useNote, NoteFields, Composer, type Note, type NoteSummary, type RecordSummary, NoteList } from "./Notes";
 import { Processing, type Job } from "./Processing";
 import { listen } from "@tauri-apps/api/event";
@@ -139,16 +140,27 @@ function DocumentReader({ route, revision, session, back, compose, openRecord, o
             revision={revision} session={session} render={notes => <NoteList notes={notes} open={openNote} />} />
         </div>
       </> : <>
-        <h1 tabIndex={-1} ref={heading}>{detail.snapshot.name}</h1>
-        <Reading text={detail.body} caption={detail.snapshot.provider + " · " + detail.snapshot.model + " · " + new Date(detail.created * 1000).toLocaleString("en")}>
-          {detail.record ? <button className="back" data-reader-action="source" onClick={() => openRecord(detail.record!)}>{detail.title}</button> :
-            <span>{detail.title} · Source unavailable</span>}
-        </Reading>
-        <div className="stack">
-          {detail.snapshot.instruction && <div>Your request<div className="reading">{detail.snapshot.instruction}</div></div>}
-          <details><summary>Prompt</summary><div className="reading">{detail.snapshot.body}</div></details>
-          <button className="secondary" data-reader-action="another" disabled={!detail.record} onClick={() => compose(detail.record!)}>Create another note</button>
+        <div className="note-info">
+          <h1 tabIndex={-1} ref={heading} title={detail.snapshot.name}>{detail.snapshot.name}</h1>
+          {detail.record ? <button className="back" title={detail.title} data-reader-action="source" onClick={() => openRecord(detail.record!)}>{detail.title}</button> :
+            <span>Source unavailable</span>}
+          <details onKeyDown={event=>{
+            if(event.key==="Escape"){
+              event.currentTarget.open=false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}>
+            <summary>Note details</summary>
+            <div className="stack">
+              <strong>{detail.title}</strong>
+              <p>{detail.snapshot.provider} · {detail.snapshot.model} · {new Date(detail.created * 1000).toLocaleString("en")}</p>
+              {detail.snapshot.instruction && <div>Your request<div className="reading">{detail.snapshot.instruction}</div></div>}
+              <div>Prompt<div className="reading">{detail.snapshot.body}</div></div>
+              <button className="secondary" data-reader-action="another" disabled={!detail.record} onClick={() => compose(detail.record!)}>Create another note</button>
+            </div>
+          </details>
         </div>
+        <NoteReader note={detail} />
       </>}
   </>;
 }
@@ -353,7 +365,7 @@ function App() {
       {queueError && <p role="alert">{queueError}</p>}
       {summaryError && <p role="alert">Could not refresh courses or active jobs. <button onClick={refresh}>Retry</button></p>}
     </aside>
-    <main id="library" className={!detail && ["library", "notes", "processing"].includes(page) ? "fixed-main" : undefined}>
+    <main id="library" className={detail?.kind === "note" ? "fixed-main note-main" : !detail && ["library", "notes", "processing"].includes(page) ? "fixed-main" : undefined}>
       <div hidden={page !== "settings"}><Settings tab={settingsTab} setTab={setSettingsTab} visible={page === "settings"}
         setup={() => { navigate("library"); setExpanded(true); }} /></div>
       <div hidden={page !== "downloads"}><Downloads /></div>

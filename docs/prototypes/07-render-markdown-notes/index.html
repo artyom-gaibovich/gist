@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gist · Reader review 07</title>
+<link rel="stylesheet" href="reader.css">
+<body data-layout="B">
+<header>
+  <div class="brand">Gist</div>
+  <div class="group" id="layouts" aria-label="Layout" role="group">
+    <button title="Centered column" data-layout="A">A</button>
+    <button title="Side outline" data-layout="B">B</button>
+    <button title="Compact reader" data-layout="C">C</button>
+  </div>
+  <select id="fixture" aria-label="Review note"></select>
+  <select id="theme" aria-label="Theme"><option>Midnight</option><option>Graphite</option><option>Plum</option></select>
+  <select id="accent" aria-label="Accent"><option>Blue</option><option>Lavender</option><option>Pink</option><option>Amber</option></select>
+  <select id="simulate" aria-label="Simulation"><option>Normal</option><option>Slow diagrams</option><option>Copy denied</option><option>Parse error</option><option>Launch error</option><option>Worker error</option></select>
+  <button id="reset">Reset</button>
+</header>
+<section id="bar" aria-label="Reading controls">
+  <button id="outline" aria-controls="toc"><svg viewBox="0 0 20 20"><path d="M7 5h11M7 10h11M7 15h11M2 5h1M2 10h1M2 15h1"/></svg>Outline</button>
+  <button id="details">Note details</button>
+  <div class="group"><button id="preview">Preview</button><button id="markdown">Markdown</button></div>
+  <button id="top">↑ Top</button>
+  <div id="actions">
+    <button id="copy" aria-expanded="false" aria-controls="formats"><svg viewBox="0 0 20 20"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 14H3V2h10v1"/></svg>Copy <span>⌄</span></button>
+    <div id="formats" hidden><button>Copy as Markdown</button><button>Copy as plain text</button><button>Copy as formatted text</button></div>
+  </div>
+</section>
+<div id="workspace">
+  <nav id="toc" aria-label="Note outline"></nav>
+  <main tabindex="0" aria-label="Note"><article></article></main>
+</div>
+<div role="status" id="status" hidden></div>
+<dialog><div id="message"></div><button id="close">Close</button></dialog>
+<script src="app.js"></script>
+</body>
+</html>

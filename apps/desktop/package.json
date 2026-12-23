@@ -1,7 +1,7 @@
 {
   "name": "gist",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,9 +10,13 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@tauri-apps/api": "^2",
+    "highlight.js": "11.13.0",
+    "htmlparser2": "12.0.0",
+    "katex": "0.19.1",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "@tauri-apps/api": "^2"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.8",

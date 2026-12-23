@@ -26,6 +26,50 @@ pub struct Record {
     pub created: i64,
 }
 
+pub(crate) const FACTORY: [(&str, &str, &str); 3] = [
+    (
+        "summary",
+        "Summary",
+        "Summarize the recording, including key takeaways and examples. Use only information from the transcript.",
+    ),
+    (
+        "lecture",
+        "Lecture notes",
+        "Organize the material by topic. Explain key concepts and include examples from the recording.",
+    ),
+    (
+        "actions",
+        "Action plan",
+        "List practical steps and explain how to verify the result of each one.",
+    ),
+];
+pub(crate) const GUIDANCE: &str = " Use Markdown when helpful. Use fenced code blocks with a language tag for code. Delimit inline math with \\( and \\) and display math with \\[ and \\].";
+
+fn upgrade_prompts(db: &Connection) -> Result<()> {
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS data_migrations (
+        name TEXT PRIMARY KEY, changed TEXT NOT NULL CHECK(json_valid(changed))
+    ) STRICT;",
+    )?;
+    if db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM data_migrations WHERE name='markdown-v1')",
+        [],
+        |row| row.get::<_, bool>(0),
+    )? {
+        return Ok(());
+    }
+    let mut ids = Vec::new();
+    for (id, name, body) in FACTORY {
+        if db.execute("UPDATE prompts SET body=?4 WHERE id=?1 AND name=?2 COLLATE BINARY AND body=?3 COLLATE BINARY",
+            params![id,name,body,format!("{body}{GUIDANCE}")])?==1 {ids.push(id);}
+    }
+    db.execute(
+        "INSERT INTO data_migrations VALUES('markdown-v1',?1)",
+        [encode(&ids)?],
+    )?;
+    Ok(())
+}
+
 pub fn open(path: &Path) -> Result<Connection> {
     let mut db = Connection::open(path)?;
     db.execute_batch("PRAGMA foreign_keys=ON")?;
@@ -105,6 +149,7 @@ pub fn open(path: &Path) -> Result<Connection> {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS notes_record ON notes(record);",
     )?;
+    upgrade_prompts(&tx)?;
     tx.commit()?;
     Ok(db)
 }
@@ -204,7 +249,9 @@ fn read_job(row: &Row<'_>) -> Result<JobSource> {
 
 pub fn job_sources(db: &Connection, ids: &[String]) -> Result<Vec<JobSource>> {
     let mut statement = db.prepare(&format!("{JOB_QUERY} WHERE j.id=?1"))?;
-    ids.iter().map(|id| statement.query_row([id], read_job)).collect()
+    ids.iter()
+        .map(|id| statement.query_row([id], read_job))
+        .collect()
 }
 
 fn first_step(source: &Source) -> &'static str {
@@ -357,9 +404,11 @@ pub fn complete(
 
 #[cfg(test)]
 pub fn library(db: &Connection) -> Result<Vec<Record>> {
-    db.prepare(&format!("{RECORD_QUERY} ORDER BY r.created DESC,r.rowid DESC"))?
-        .query_map([], read_record)?
-        .collect()
+    db.prepare(&format!(
+        "{RECORD_QUERY} ORDER BY r.created DESC,r.rowid DESC"
+    ))?
+    .query_map([], read_record)?
+    .collect()
 }
 
 const RECORD_QUERY: &str = "SELECT r.id,j.name,j.course,j.tags,r.language,r.created
@@ -444,15 +493,27 @@ mod tests {
                 ('standalone','combined',1,'{"provider":"OpenAI","model":"m","name":"Seminar","body":"Use the original language.","instruction":""}',NULL,NULL);"#,
         )?;
         let snapshot = |db: &Connection| -> Result<Vec<Vec<Vec<rusqlite::types::Value>>>> {
-            ["jobs", "records", "segments", "prompts", "default_prompt", "providers", "preferences", "notes"]
-                .into_iter()
-                .map(|table| {
-                    let mut query = db.prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))?;
-                    let columns = query.column_count();
-                    query.query_map([], |row| (0..columns).map(|column| row.get(column)).collect())?
-                        .collect()
-                })
-                .collect()
+            [
+                "jobs",
+                "records",
+                "segments",
+                "prompts",
+                "default_prompt",
+                "providers",
+                "preferences",
+                "notes",
+            ]
+            .into_iter()
+            .map(|table| {
+                let mut query = db.prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))?;
+                let columns = query.column_count();
+                query
+                    .query_map([], |row| {
+                        (0..columns).map(|column| row.get(column)).collect()
+                    })?
+                    .collect()
+            })
+            .collect()
         };
         let original = snapshot(&db)?;
         {
@@ -464,7 +525,10 @@ mod tests {
         for _ in 0..2 {
             let db = open(&path)?;
             assert_eq!(snapshot(&db)?, original);
-            assert_eq!(db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))?, 4);
+            assert_eq!(
+                db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))?,
+                4
+            );
         }
         Ok(())
     }
