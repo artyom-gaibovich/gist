@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gist · Reader 07 · v1</title>
+<link rel="stylesheet" href="reader.css">
+<style>
+body {display:block;max-width:1800px;margin:auto;height:auto}
+header {display:flex;flex-wrap:wrap;position:sticky;top:0}
+header a {color:var(--accent);margin-left:auto}
+section {padding:2vw;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:2vw}
+figure {margin:0}
+img {width:100%;border:1px solid var(--line);border-radius:8px;display:block}
+figcaption {font-size:16px;margin-bottom:10px}
+p {margin:12px auto 0;max-width:105ch;padding:0 2vw}
+</style>
+<body>
+<header>
+  <div class="brand">Gist</div>
+  Reader 07 · v1
+  <select id="size" aria-label="Viewport">
+    <option value="1200x800">1200 × 800</option>
+    <option value="800x550">800 × 550</option>
+  </select>
+  <select id="state" aria-label="Capture">
+    <option value="normal">Programming lecture</option>
+    <option value="outline">Long lecture · Outline</option>
+    <option value="pending">Before diagrams finish</option>
+    <option value="boundary">Wide table · Last cell</option>
+    <option value="failure">Clipboard denied</option>
+  </select>
+  <a href="http://127.0.0.1:17007/">Try the reader ↗</a>
+</header>
+<p>Choose a viewport and a scenario. Open any capture at full size to compare line breaks, margins and control placement. All actions in the interactive reader are simulated locally.</p>
+<section></section>
+<script src="review.js"></script>
+</body>
+</html>

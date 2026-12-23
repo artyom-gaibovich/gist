@@ -1,0 +1,335 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+.note-main {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.note-main > .back {
+  margin: 0;
+  align-self: start;
+  padding: 4px 0;
+}
+.note-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 6px 0;
+}
+.note-info h1 {
+  font-size: 26px;
+  margin: 0 auto 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.note-info > .back {
+  max-width: 42%;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 0;
+}
+.note-info details > div {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  top: 96px;
+  width: min(460px, 90%);
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--panel);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.note-reader {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.note-reader :focus-visible {
+  outline-offset: -2px;
+}
+.reader-controls,
+.modes,
+.caption {
+  display: flex;
+  align-items: center;
+}
+.reader-controls {
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 6px;
+  position: relative;
+  padding: 6px 0;
+  border-block: 1px solid var(--line);
+}
+.modes {
+  border-radius: 10px;
+  padding: 3px;
+  background: var(--rail);
+  border: 1px solid var(--line);
+}
+.modes [aria-pressed="true"],
+.reader-controls [aria-expanded="true"] {
+  background: var(--selected);
+  color: var(--accent);
+}
+.reader-controls > button:last-of-type {
+  background: var(--accent);
+  color: #101726;
+  font-weight: 600;
+}
+.reader-controls > button:last-of-type:focus-visible {
+  outline-color: var(--surface);
+  outline-offset: -4px;
+}
+.reader-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: min(320px, 90%);
+  max-height: 52vh;
+  padding: 8px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--rail);
+  box-shadow: 0 12px 50px #0006;
+}
+.reader-popup button {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.reader-popup.formats {
+  left: auto;
+  right: 0;
+  width: 210px;
+}
+.note-reader > [role="status"]:not(:empty) {
+  position: absolute;
+  right: 5px;
+  top: 65px;
+  background: var(--panel);
+  padding: 5px 12px;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 1;
+}
+.note-content {
+  padding: 20px max(4px, calc((100% - 845px) / 2)) 64px;
+  overflow: auto;
+  overflow-anchor: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.note-content.preview > [data-block] {
+  display: flow-root;
+  margin-bottom: 10px;
+}
+.note-content :is(h1, h2, h3, h4, h5, h6, ul, ol, p:not(:empty), pre) {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+}
+.note-content :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.25;
+  font-weight: 600;
+}
+.note-content h1 {
+  font-size: 30px;
+}
+.note-content h2 {
+  font-size: 1.32em;
+  margin-top: 14px;
+}
+.note-content h3 {
+  font-size: 1.18em;
+}
+.note-content h4 {
+  font-size: 1.07em;
+}
+.note-content h5 {
+  font-size: 1em;
+  color: var(--accent);
+}
+.note-content h6 {
+  font-size: 0.92em;
+  color: var(--muted);
+}
+.note-content p:not(:empty) {
+  font-size: inherit;
+  color: color-mix(in srgb, var(--ink) 85%, var(--muted));
+}
+.note-content blockquote {
+  margin: 0;
+  padding: 6px 18px;
+  font-style: italic;
+  border-left: 3px solid var(--accent);
+}
+.note-content .task,
+.note-content li::marker {
+  color: var(--accent);
+}
+.note-content li:has(> .task) {
+  list-style: none;
+}
+.reader-link {
+  display: inline;
+  color: var(--accent);
+  text-decoration: underline;
+  padding: 0;
+}
+.note-content .wide {
+  overflow: auto;
+}
+.note-content :is(th, td) {
+  width: auto;
+  padding: 9px 16px;
+  white-space: nowrap;
+  text-align: left;
+  border: 1px solid var(--line);
+  color: inherit;
+}
+.note-content th {
+  background: var(--panel);
+}
+.note-content code,
+.note-content pre,
+.note-content.markdown,
+.literal {
+  font:
+    14px / 1.65 "JetBrains Mono",
+    Menlo,
+    monospace;
+  tab-size: 4;
+}
+.note-content p code {
+  color: var(--accent);
+  background: var(--panel);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.note-content .listing {
+  background: color-mix(in srgb, var(--surface) 70%, black);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  overflow: hidden;
+}
+.caption {
+  justify-content: space-between;
+  color: var(--muted);
+  background: var(--panel);
+  font-size: 13px;
+  padding: 0 8px 0 18px;
+  text-transform: capitalize;
+}
+.caption button {
+  color: var(--accent);
+  padding: 5px 10px;
+  text-transform: none;
+  flex: none;
+}
+.note-content pre {
+  padding: 10px 14px;
+}
+.hljs-keyword,
+.hljs-literal {
+  color: #f4afce;
+}
+.hljs-title,
+.hljs-built_in {
+  color: #99bcff;
+}
+.hljs-string,
+.hljs-attr {
+  color: #9ee3c9;
+}
+.hljs-number {
+  color: #ffca91;
+}
+.hljs-comment {
+  color: var(--muted);
+}
+.equation {
+  display: block;
+  border-left: 2px solid var(--accent);
+  padding: 8px;
+  white-space: pre;
+  font-size: 1.25em;
+}
+.inline-formula {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto;
+  vertical-align: middle;
+}
+.note-content math[display="block"] {
+  text-align: left;
+}
+.note-content [data-state="source"] {
+  font:
+    14px / 1.6 "JetBrains Mono",
+    Menlo,
+    monospace;
+  color: var(--muted);
+}
+.note-content pre svg {
+  display: block;
+  margin: auto;
+  fill: var(--selected);
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+.note-content pre svg text {
+  text-anchor: middle;
+  fill: var(--ink);
+  stroke: none;
+  font:
+    14px -apple-system,
+    sans-serif;
+}
+.note-content pre svg path {
+  fill: none;
+}
+.note-content.markdown,
+.literal,
+.copy-dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.copy-dialog {
+  width: min(620px, 85vw);
+  max-height: 82vh;
+  color: var(--ink);
+  background: var(--rail);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.copy-dialog::backdrop {
+  background: #0008;
+}
+.copy-dialog .manual {
+  max-height: 48vh;
+  overflow: auto;
+  user-select: text;
+}
+.copy-dialog button {
+  margin-top: 12px;
+  background: var(--selected);
+  color: var(--accent);
+}

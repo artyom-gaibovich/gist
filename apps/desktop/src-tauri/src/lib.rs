@@ -1,5 +1,7 @@
+mod browser;
 mod cloud;
 mod collection;
+mod document;
 mod notes;
 mod prompts;
 mod queue;
@@ -82,6 +84,7 @@ pub fn run() {
             collection::workspace_summary,
             collection::transcript_detail,
             collection::note_detail,
+            browser::open_note_link,
             collection::note_source,
             collection::note_sources_page,
             notes::create_note,
@@ -106,3 +109,6 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("Could not launch Gist");
 }
+
+#[cfg(test)]
+mod upgrade_tests;

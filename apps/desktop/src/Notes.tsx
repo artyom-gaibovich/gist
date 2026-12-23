@@ -114,14 +114,14 @@ export function Composer({ initial, back, backLabel, settings, submitted, revisi
   </>;
 }
 
-export type Note = { id: string; record: string | null; title: string; snapshot: Snapshot; body: string; created: number };
+export type Note = { document: import("./document").Projection | null; id: string; record: string | null; title: string; snapshot: Snapshot; body: string; created: number };
 export type NoteSummary = { id: string; record: string | null; title: string; prompt: string; provider: string; model: string; preview: string; created: number };
 
 export function NoteList({ notes, open }: { notes: NoteSummary[]; open: (id: string) => void }) {
   return <div className="stack">{notes.map(n =>
     <button className="note-row" key={n.id} data-row-id={n.id} data-row-action={"note:" + n.id} onClick={() => open(n.id)}>
       <strong>{n.prompt} · {n.title}</strong>
-      <span>{n.preview}</span>
+      <span>{n.preview || "Preview unavailable"}</span>
       <small>{n.provider} · {n.model} · {new Date(n.created * 1000).toLocaleString("en")}</small>
     </button>)}</div>;
 }

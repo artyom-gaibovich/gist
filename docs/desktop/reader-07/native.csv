@@ -1,0 +1,93 @@
+library,phase,fixture,dom_ms,visibility,first_ms,layout_ms,full_ms,math,svg,source,overflow,href,external
+small,warmup,4,29,visible,54,66,67,0,4,0,0,tauri://localhost/,0
+small,warmup,4,11,visible,41,41,41,0,4,0,0,tauri://localhost/,0
+small,warmup,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,11,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,11,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,13,visible,39,39,49,0,4,0,0,tauri://localhost/,0
+small,timed,4,13,visible,40,40,40,0,4,0,0,tauri://localhost/,0
+small,timed,4,11,visible,39,39,50,0,4,0,0,tauri://localhost/,0
+small,timed,4,11,visible,43,43,43,0,4,0,0,tauri://localhost/,0
+small,timed,4,23,visible,55,55,55,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,37,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,39,39,39,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,39,39,39,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,11,visible,38,39,39,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+small,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+medium,warmup,4,25,visible,42,53,63,0,4,0,0,tauri://localhost/,0
+medium,warmup,4,10,visible,31,41,41,0,4,0,0,tauri://localhost/,0
+medium,warmup,4,10,visible,29,39,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,28,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,26,37,37,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,29,29,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,11,visible,33,33,44,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,27,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,27,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,11,visible,29,39,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,28,39,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,11,visible,28,39,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,28,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,28,39,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,28,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,11,visible,29,40,40,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,28,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,29,39,39,0,4,0,0,tauri://localhost/,0
+medium,timed,4,15,visible,28,60,61,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,47,47,47,0,4,0,0,tauri://localhost/,0
+medium,timed,4,11,visible,42,42,42,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+medium,timed,4,10,visible,38,38,38,0,4,0,0,tauri://localhost/,0
+large,warmup,4,28,visible,60,72,83,0,4,0,0,tauri://localhost/,0
+large,warmup,4,13,visible,39,50,50,0,4,0,0,tauri://localhost/,0
+large,warmup,4,12,visible,40,51,62,0,4,0,0,tauri://localhost/,0
+large,timed,4,12,visible,27,48,48,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,39,39,40,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,42,42,42,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,35,35,35,0,4,0,0,tauri://localhost/,0
+large,timed,4,11,visible,28,39,39,0,4,0,0,tauri://localhost/,0
+large,timed,4,11,visible,34,34,45,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,40,40,40,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,32,32,42,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,42,42,42,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,33,33,44,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,33,33,43,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,33,33,44,0,4,0,0,tauri://localhost/,0
+large,timed,4,11,visible,40,40,40,0,4,0,0,tauri://localhost/,0
+large,timed,4,11,visible,28,39,39,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,32,32,43,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,34,34,34,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,28,28,39,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,39,39,39,0,4,0,0,tauri://localhost/,0
+large,timed,4,10,visible,28,39,39,0,4,0,0,tauri://localhost/,0
+large,timed,4,11,visible,40,40,40,0,4,0,0,tauri://localhost/,0
+large,1200 800,0,12,visible,26,59,59,3,0,0,0,tauri://localhost/,0
+large,1200 800,1,10,visible,38,38,38,7,0,0,0,tauri://localhost/,0
+large,1200 800,2,10,visible,37,37,37,0,2,1,0,tauri://localhost/,0
+large,1200 800,3,10,visible,30,30,31,0,0,0,0,tauri://localhost/,0
+large,1200 800,4,11,visible,29,39,39,0,4,0,0,tauri://localhost/,0
+large,1200 800,5,10,visible,31,31,31,1,0,0,0,tauri://localhost/,0
+large,1200 800,6,11,visible,33,33,33,1,0,2,0,tauri://localhost/,0
+large,1200 800,7,10,visible,39,39,39,0,0,0,0,tauri://localhost/,0
+large,1200 800,8,11,visible,31,31,31,0,0,1,0,tauri://localhost/,0
+large,1200 800,9,13,visible,30,40,40,1,0,1,0,tauri://localhost/,0
+large,1200 800,0,11,visible,39,39,39,3,0,0,0,tauri://localhost/,0
+large,800 550,0,11,visible,29,40,40,3,0,0,0,tauri://localhost/,0
+large,800 550,1,11,visible,42,42,42,7,0,0,0,tauri://localhost/,0
+large,800 550,2,11,visible,31,31,31,0,2,1,0,tauri://localhost/,0
+large,800 550,3,10,visible,40,40,40,0,0,0,0,tauri://localhost/,0
+large,800 550,4,12,visible,36,46,46,0,4,0,0,tauri://localhost/,0
+large,800 550,5,11,visible,33,33,33,1,0,0,0,tauri://localhost/,0
+large,800 550,6,11,visible,41,41,41,1,0,2,0,tauri://localhost/,0
+large,800 550,7,10,visible,28,28,28,0,0,0,0,tauri://localhost/,0
+large,800 550,8,11,visible,30,30,30,0,0,1,0,tauri://localhost/,0
+large,800 550,9,11,visible,28,39,39,1,0,1,0,tauri://localhost/,0
+large,800 550,0,11,visible,39,39,39,3,0,0,0,tauri://localhost/,0
+large,800 550,4,10,visible,27,37,37,0,4,0,0,tauri://localhost/,0

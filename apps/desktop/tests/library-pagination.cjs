@@ -65,9 +65,13 @@ function installIpc() {
           return row ? { ...row, language: "en", tags: [], text: "The complete body of " + row.name + ".\n\n" + "A long transcript. ".repeat(550) } : null;
         }
         case "note_detail": {
+          if (window.readerFixtures) return window.readerFixtures[args.id];
           const row = noteRows.find(row => row.id === args.id);
           return row ? { ...row, body: "A complete saved note", snapshot: { name: row.prompt, model: row.model, provider: row.provider, body: "Prompt", instruction: "" } } : null;
         }
+        case "open_note_link":
+          if (window.denyLaunch) throw Error("Injected launch failure");
+          return;
         case "note_source": {
           const row = records.find(row => row.id === args.id);
           return row && { ...row, usable: true };
@@ -233,6 +237,19 @@ async function check(browser, width, height, full) {
   await page.getByRole("button", { name: "← Transcript", exact: true }).click();
   await range("11–12 of 12");
   await nav("Notes");
+  await range("1–25 of 480");
+  const countDetails = () => page.evaluate(() => window.testLibrary.commands.filter(c=>c.command==="note_detail").length);
+  const old = await countDetails();
+  await page.evaluate(() => {window.testLibrary.slow=2;});
+  await go(2);
+  await go(3);
+  await range("51–75 of 480");
+  await page.waitForTimeout(650);
+  await range("51–75 of 480");
+  assert.equal(await countDetails(),old);
+  await page.evaluate(() => {window.testLibrary.slow=0;});
+  await go(1);
+  await range("1–25 of 480");
   await page.getByRole("button", { name: /New note/ }).click();
   await page.getByRole("button", { name: "Transcript · Select a recording" }).click();
   await page.getByRole("combobox", { name: "Transcript", exact: true }).fill("Lecture 151");
@@ -294,7 +311,8 @@ async function check(browser, width, height, full) {
   await page.close();
 }
 
-(async () => {
+module.exports = {installIpc};
+if (require.main === module) (async () => {
   const browser = await chromium.launch({ executablePath: process.env.GIST_CHROME_PATH || undefined });
   try {
     await check(browser, 1200, 800, false);
