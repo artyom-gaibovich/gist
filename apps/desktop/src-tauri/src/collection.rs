@@ -1055,6 +1055,9 @@ mod tests {
                 DELETE FROM records WHERE id='R0002'",
             )?;
         }
+        // The fixture uses the historical schema. Establish the baseline after the
+        // existing one-time prompt migration, before any browsing or cancellation.
+        drop(store::open(&path)?);
         let before = std::fs::read(&path).unwrap();
         let mut timings = Vec::new();
         for _ in 0..3 {
