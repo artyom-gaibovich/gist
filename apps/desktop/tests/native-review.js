@@ -113,7 +113,7 @@ async function walk() {
   await go(3);
   assert(range() === "11–12 of 12", "Linked notes last range");
   click(".linked-notes .note-row:last-child");
-  await until(() => heading()?.textContent === "Summary", "linked note reader");
+  await until(() => heading()?.textContent.startsWith("Summary · "), "linked note reader");
   click("main > .back");
   await until(() => range() === "11–12 of 12", "linked notes return");
   section("Processing");
@@ -127,7 +127,7 @@ async function walk() {
   click("main > .back");
   await until(() => actualPage() === 33 && find('.job[data-row-id="R0325"]'), "return to job");
   click('[data-row-action$=":note"]', find('.job[data-row-id="R0325"]'));
-  await until(() => heading()?.textContent === "Summary", "off-page note");
+  await until(() => heading()?.textContent.startsWith("Summary · "), "off-page note");
   section("Transcripts");
   await until(() => range() === "1–25 of 1,248", "transcript section");
   chooseSize(10);

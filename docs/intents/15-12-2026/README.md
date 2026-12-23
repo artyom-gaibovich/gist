@@ -1,14 +1,14 @@
 # Gist desktop product intents
 
-These eight briefs record the agreed product decisions for the Apple Silicon macOS app. The starting observations refer to `ec9a783`. Recheck them against the checkout used for each change. These documents describe future work. No prototype, benchmark, implementation or acceptance result is implied.
+These ten briefs describe product changes for the Apple Silicon macOS app. The starting observations in briefs 01–08 refer to `ec9a783`. Recheck each brief against the checkout used for the change. The sequence records delivery order and does not imply formal acceptance.
 
 ## Start a session
 
 Give the next session one brief and this index. A suitable first request is
 
-> Read AGENTS.md, docs/intents/README.md and docs/intents/08-library-pagination.md. Prepare one spec-driven OpenSpec change for pagination. Trace the acceptance scenarios into requirements and tasks. Identify conflicts with the current app before making design choices. Keep implementation behind prototype approval. Do not publish a release.
+> Read AGENTS.md, docs/intents/15-12-2026/README.md and docs/intents/15-12-2026/09-notes-by-course.md. Prepare one spec-driven OpenSpec change for browsing and creating notes by course. Trace the acceptance scenarios into requirements and tasks. Identify conflicts with the current app before making design choices. Keep implementation behind prototype approval. Do not publish a release.
 
-Use `openspec/config.yaml` at the repository root and the current [specs](../../openspec/specs/). Check existing changes first. Prepare a proposal, design, capability deltas and ordered tasks. Use scenarios with observable outcomes. Run `openspec validate --all --strict`. If asked only for a proposal, stop there. If asked to proceed through prototyping, follow the review process below. Keep all project prose, comments and UI labels in English. Preserve original-language test inputs.
+Use `../../../openspec/config.yaml` at the repository root and the current [specs](../../../openspec/specs/). Check existing changes first. Prepare a proposal, design, capability deltas and ordered tasks. Use scenarios with observable outcomes. Run `openspec validate --all --strict`. If asked only for a proposal, stop there. If asked to proceed through prototyping, follow the review process below. Keep all project prose, comments and UI labels in English. Preserve original-language test inputs.
 
 ## Recommended sequence
 
@@ -19,17 +19,19 @@ Each row is a separately reviewable change. Its number identifies the brief, not
 | 1 | [08 · Library pagination](08-library-pagination.md) | Page queries, fixed controls, navigation state and selection rules. Provide extension points for later search and Trash. |
 | 2 | [06 · Rename transcripts](06-rename-transcripts.md) | Editable transcript identity, live source labels and shared action patterns. |
 | 3 | [05 · Rename notes](05-rename-notes.md) | Independent titles, including migration of old results. |
-| 4 | [07 · Render Markdown notes](07-render-markdown-notes.md) | Reading modes, safe rendering, copy formats and searchable text representation. |
-| 5 | [01 · Search transcripts](01-search-transcripts.md) | Shared local query semantics, snippets and document navigation on paged results. |
-| 6 | [02 · Search notes](02-search-notes.md) | Search rendered content, independent titles and source metadata. |
-| 7 | [03 · Delete notes](03-delete-notes.md) | Shared Trash, bulk operations and independent note disposal. |
-| 8 | [04 · Delete transcripts](04-delete-transcripts.md) | Source lifecycle, queue safeguards and mixed Trash operations. |
+| 4 | [07 · Render Markdown notes](07-render-markdown-notes.md) | Completed. Reading modes, safe rendering, copy formats and searchable text representation. |
+| 5 | [09 · Notes by course](09-notes-by-course.md) | Use the Transcripts table layout in Notes. Filter by course and carry the selection into New note. |
+| 6 | [10 · Hide the sidebar](10-hide-sidebar.md) | Let readers hide and restore the sidebar without losing their place or access to course filters. |
+| 7 | [01 · Search transcripts](01-search-transcripts.md) | Shared local query semantics, snippets and document navigation on paged results. |
+| 8 | [02 · Search notes](02-search-notes.md) | Search rendered content, independent titles and source metadata within the selected courses. |
+| 9 | [03 · Delete notes](03-delete-notes.md) | Shared Trash, bulk operations and independent note disposal. |
+| 10 | [04 · Delete transcripts](04-delete-transcripts.md) | Source lifecycle, queue safeguards and mixed Trash operations. |
 
 If delivered out of order, inspect missing prerequisites and describe the smallest compatible interface in the design. Keep a single owner for each shared behavior. Test future consumers with fixtures until they exist. Never add a dead tab, unavailable action or second implementation to simulate a later change.
 
 ## Shared product rules
 
-- Preserve [variant C](../desktop/ReelText-prototype.html), including the inline intake above the library. Use the current desktop app for behavior and visual details that have evolved. Preserve the course filters, creation flow, appearance preferences and accessibility of keyboard actions.
+- Preserve [variant C](../../desktop/ReelText-prototype.html), including the inline intake above the library. Use the current desktop app for behavior and visual details that have evolved. Preserve the course filters, creation flow, appearance preferences and accessibility of keyboard actions.
 - Use one contextual action set for `…` and secondary click in lists and detail. Offer applicable actions such as Open, Rename, Copy text and Create note. Separate Move to Trash visually. Keep visible focus, restore it on dismissal, and avoid using color alone for meaning.
 - Treat IDs as stable across rename, filtering, restart and restore. A transcript and its combined note can share a job ID. Use entity type as well as ID. A title, row number or page position is never an identifier.
 - Page after matching and ordering. Use a deterministic tie break. A refresh must not replace a more recent query, resurrect removed rows, or reset the reader. Include the query, filters, order, page, scroll and selection scope in navigation tests. A detail view can reference an item outside the current page.
@@ -70,7 +72,7 @@ Measure from dispatch to visible committed state, excluding the separately repor
 | Specification | Map each brief scenario to a requirement, task, check and result. Validate all changes strictly. |
 | Automated | Run relevant Rust/SQLite and UI checks, including negative cases. Add a repeatable UI harness where needed. A TypeScript build alone does not exercise interactions. |
 | Visual | Side-by-side prototype and application captures with approved deviations. |
-| Native | Real macOS Tauri window, keyboard, offline restart, data checks and applicable timings. Follow the [desktop build guide](../../.agents/skills/desktop-build/SKILL.md) with an isolated test profile. |
+| Native | Real macOS Tauri window, keyboard, offline restart, data checks and applicable timings. Follow the [desktop build guide](../../../.agents/skills/desktop-build/SKILL.md) with an isolated test profile. |
 | User | Deliver a runnable build or tested launch steps, a manual checklist, observations, outstanding risks and unverified cases. Obtain explicit final acceptance. |
 
 From the repository root, the standard checks are

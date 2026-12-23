@@ -10,6 +10,7 @@ type Props = {
   placeholder?: string;
   create?: boolean;
   multiple?: boolean;
+  clearable?: boolean;
   disabled?: boolean;
   optionLabel?: (value: string) => string;
   results?: {
@@ -22,7 +23,7 @@ type Props = {
   };
 };
 
-export function Picker({ label, title, options, selected, choose, search, placeholder, create, multiple, disabled, results, optionLabel }: Props) {
+export function Picker({ label, title, options, selected, choose, search, placeholder, create, multiple, clearable, disabled, results, optionLabel }: Props) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -32,7 +33,7 @@ export function Picker({ label, title, options, selected, choose, search, placeh
   const term = query.trim();
   const values = results ? options : options.filter(code => code.toLowerCase().includes(term.toLowerCase()));
   if (create && term && !values.includes(term)) values.unshift(term);
-  if (multiple && !term) values.unshift("");
+  if ((multiple || clearable) && !term) values.unshift("");
 
   function close() {
     setOpen(false);

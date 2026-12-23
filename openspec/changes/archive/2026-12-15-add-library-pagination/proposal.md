@@ -28,4 +28,4 @@ Gist fetches whole collections and grows the transcript list in increments of 50
 - Local Tauri read commands in `lib.rs` with queries over the existing SQLite tables in `store.rs` and `notes.rs`. Queue notifications drive refresh while queue execution stays independent of the visible collection.
 - No production dependency, database schema change or publication is planned. The inherited web transcription and YouTube contracts are outside this change.
 
-Product scope and acceptance scenarios come from [Intent 08](../../../../docs/intents/08-library-pagination.md) and its [shared evidence rules](../../../../docs/intents/README.md#evidence-required-for-each-change).
+Product scope and acceptance scenarios come from [Intent 08](../../../../docs/intents/15-12-2026/08-library-pagination.md) and its [shared evidence rules](../../../../docs/intents/15-12-2026/README.md#evidence-required-for-each-change).

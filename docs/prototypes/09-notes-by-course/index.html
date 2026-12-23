@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="Midnight" data-accent="Blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data:">
+  <title>Gist · Notes by course · Prototype v1</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script defer src="fixtures.js"></script>
+  <script defer src="prototype.js"></script>
+</head>
+<body>
+  <div id="root"><aside aria-label="Workspace"></aside><main class="fixed-main"></main></div>
+  <nav id="review" aria-label="Prototype controls">
+    <div class="switch">
+      <button id="prev" aria-label="Previous variant">←</button>
+      <button id="variant">A · Column</button>
+      <button id="next" aria-label="Next variant">→</button>
+    </div>
+    <select id="scenario" aria-label="Scenario">
+      <option value="0">Compare tables</option>
+      <option value="1">09.1 · Two courses</option>
+      <option value="2">09.2 · First note</option>
+      <option value="3">09.3 · Duplicate titles</option>
+      <option value="4">09.4 · Change course</option>
+      <option value="5">09.5 · Back to page 2</option>
+      <option value="6">09.6 · Missing sources</option>
+      <option value="7">09.7 · Slow reply</option>
+      <option value="8">Last page</option>
+      <option value="9">Failed request</option>
+      <option value="10">Empty library</option>
+    </select>
+    <select id="theme" aria-label="Theme"><option>Midnight</option><option>Graphite</option><option>Plum</option></select>
+    <select id="accent" aria-label="Accent"><option>Blue</option><option>Lavender</option><option>Pink</option><option>Amber</option></select>
+    <label><input id="rail" type="checkbox" checked> Sidebar</label>
+    <button id="simulate" popovertarget="sim">Simulate</button>
+    <button id="reset">Reset</button>
+  </nav>
+  <div id="sim" popover>
+    <button data-sim="slow">Delay next lookup by 3 s</button>
+    <button data-sim="late">Fail next lookup after 3 s</button>
+    <button data-sim="error">Fail next lookup</button>
+    <button data-sim="loss">Lose selected source on submit</button>
+    <p id="log"></p>
+  </div>
+  <div id="picker" class="menu" hidden></div>
+  <dialog class="page-dialog" aria-labelledby="jumpTitle">
+    <form class="stack"><h2 id="jumpTitle">Go to page</h2>
+      <label>Page number<input id="number" type="number" required min="1"></label>
+      <div class="actions"><button type="button" id="cancelJump">Cancel</button><button class="primary">Go</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

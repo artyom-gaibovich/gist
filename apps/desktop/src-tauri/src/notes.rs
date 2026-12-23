@@ -65,9 +65,18 @@ impl Snapshot {
     }
 }
 
-fn submit(db: &mut Connection, record: &str, note: &Snapshot) -> Result<()> {
+fn submit(db: &mut Connection, record: &str, note: &Snapshot, courses: &[String]) -> Result<()> {
     let tx = db.transaction()?;
-    if store::transcript(&tx, record)?.trim().is_empty() {
+    let course: Option<String> = tx
+        .query_row(
+            "SELECT j.course FROM records r JOIN jobs j ON j.id=r.id WHERE r.id=?1",
+            [record],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if !course.is_some_and(|code| courses.is_empty() || courses.contains(&code))
+        || !store::usable_transcript(&tx, record)?
+    {
         return Err(rusqlite::Error::InvalidQuery);
     }
     let id = uuid::Uuid::new_v4().to_string();
@@ -87,10 +96,11 @@ pub fn create_note(
     queue: tauri::State<'_, Queue>,
     id: String,
     note: Snapshot,
+    courses: Vec<String>,
 ) -> std::result::Result<(), &'static str> {
     let mut db = store::open(&data.0.join("library.sqlite")).map_err(|_| STORAGE)?;
     note.validate(&db, &Keychain::for_app(&app))?;
-    submit(&mut db, &id, &note).map_err(|e| {
+    submit(&mut db, &id, &note, &courses).map_err(|e| {
         if matches!(e, rusqlite::Error::InvalidQuery) {
             UNAVAILABLE
         } else {
@@ -100,45 +110,106 @@ pub fn create_note(
     queue.wake.send(()).map_err(|_| STORAGE)
 }
 
+// Read-only projection shared by membership, summaries and the reader. A lost
+// record must not remove a completed note from the unfiltered collection.
+pub(crate) const COMPLETED: &str = "(SELECT n.*,n.rowid AS sequence,r.id AS live_id,
+    j.name AS original_name,live.name AS live_name,
+    coalesce(nullif(trim(live.course),''),nullif(trim(j.course),'')) AS course
+    FROM notes n JOIN jobs j ON j.id=n.job
+    LEFT JOIN records r ON r.id=n.record LEFT JOIN jobs live ON live.id=r.id
+    WHERE n.body IS NOT NULL) n";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Identity {
+    pub id: String,
+    pub record: Option<String>,
+    pub title: String,
+    pub source_label: String,
+    pub course: Option<String>,
+}
+
+impl Identity {
+    pub fn read(row: &Row<'_>) -> Result<Self> {
+        Ok(Self {
+            id: row.get(0)?,
+            record: row.get(1)?,
+            title: row.get(2)?,
+            source_label: row.get(3)?,
+            course: row.get(4)?,
+        })
+    }
+}
+
+// Use the independent title contract when available. Never persist a fallback.
+pub(crate) fn identity_columns(db: &Connection) -> Result<String> {
+    let title = if db.column_exists(None, "notes", "title")? {
+        "n.title"
+    } else {
+        "NULL"
+    };
+    let retained = if db.column_exists(None, "notes", "source_label")? {
+        "n.source_label"
+    } else {
+        "NULL"
+    };
+    let renamed = if db.column_exists(None, "records", "display_title")? {
+        "(SELECT display_title FROM records WHERE id=n.live_id)"
+    } else {
+        "NULL"
+    };
+    Ok(format!(
+        "n.job,n.live_id,
+        coalesce({title},json_extract(n.snapshot,'$.name') || ' · ' || n.original_name),
+        coalesce({renamed},n.live_name,{retained},n.original_name),n.course"
+    ))
+}
+
 #[derive(Serialize)]
 pub struct Note {
-    id: String,
-    record: Option<String>,
-    title: String,
+    #[serde(flatten)]
+    identity: Identity,
     snapshot: Snapshot,
     pub(crate) body: String,
     pub(crate) document: Option<crate::document::Document>,
     created: i64,
 }
 
+fn note_query(db: &Connection) -> Result<String> {
+    Ok(format!(
+        "SELECT {},n.snapshot,n.body,n.created FROM {COMPLETED}",
+        identity_columns(db)?
+    ))
+}
+
 #[cfg(test)]
 fn list(db: &Connection) -> Result<Vec<Note>> {
     db.prepare(&format!(
-        "{NOTE_QUERY} ORDER BY n.created DESC,n.rowid DESC"
+        "{} ORDER BY n.created DESC,n.sequence DESC",
+        note_query(db)?
     ))?
     .query_map([], read_note)?
     .collect()
 }
 
-const NOTE_QUERY: &str = "SELECT n.job,r.id,j.name,n.snapshot,n.body,n.created FROM notes n
-    JOIN jobs j ON j.id=n.job LEFT JOIN records r ON r.id=n.record WHERE n.body IS NOT NULL";
-
 fn read_note(row: &Row<'_>) -> Result<Note> {
     Ok(Note {
-        id: row.get(0)?,
-        record: row.get(1)?,
-        title: row.get(2)?,
-        snapshot: serde_json::from_str(&row.get::<_, String>(3)?)
+        identity: Identity::read(row)?,
+        snapshot: serde_json::from_str(&row.get::<_, String>(5)?)
             .map_err(|_| rusqlite::Error::InvalidQuery)?,
-        body: row.get(4)?,
+        body: row.get(6)?,
         document: None,
-        created: row.get(5)?,
+        created: row.get(7)?,
     })
 }
 
 pub fn detail(db: &Connection, id: &str) -> Result<Option<Note>> {
-    db.query_row(&format!("{NOTE_QUERY} AND n.job=?1"), [id], read_note)
-        .optional()
+    db.query_row(
+        &format!("{} WHERE n.job=?1", note_query(db)?),
+        [id],
+        read_note,
+    )
+    .optional()
 }
 
 pub struct Attempt {
@@ -262,13 +333,13 @@ mod tests {
         let path = dir.path().join("db");
         let mut db = store::open(&path)?;
         seed(&db);
-        assert!(submit(&mut db, "missing", &example()).is_err());
+        assert!(submit(&mut db, "missing", &example(), &[]).is_err());
         db.execute(
             "INSERT INTO prompts VALUES('example','Example','Summarize')",
             [],
         )?;
         for _ in 0..3 {
-            submit(&mut db, "a", &example())?;
+            submit(&mut db, "a", &example(), &[])?;
         }
         db.execute("UPDATE prompts SET body='Changed' WHERE id='example'", [])?;
         for output in ["first", "second", "  "] {
@@ -285,13 +356,13 @@ mod tests {
         assert_eq!(saved.len(), 2);
         assert_eq!(saved[0].body, "second");
         assert_eq!(saved[1].snapshot.instruction, "In English");
-        assert_eq!(saved[0].record.as_deref(), Some("a"));
+        assert_eq!(saved[0].identity.record.as_deref(), Some("a"));
         db.execute("DELETE FROM records WHERE id='a'", [])?;
         let detached = list(&db)?;
         assert!(
             detached
                 .iter()
-                .all(|n| n.record.is_none() && n.title == "title")
+                .all(|n| n.identity.record.is_none() && n.identity.title == "Example · title")
         );
         assert_eq!(detached[1].body, "first");
         Ok(())
@@ -365,7 +436,7 @@ mod tests {
         let path = dir.path().join("db");
         let mut db = store::open(&path)?;
         seed(&db);
-        submit(&mut db, "a", &example())?;
+        submit(&mut db, "a", &example(), &[])?;
         let work = claim(&db)?.unwrap();
         let keys = providers::probe_keys();
         process(&mut db, &work, |note, text| {
@@ -383,7 +454,7 @@ mod tests {
         let reopened = store::open(&path)?;
         let saved = list(&reopened)?;
         assert_eq!(saved.len(), 1);
-        assert_eq!(saved[0].record.as_deref(), Some("a"));
+        assert_eq!(saved[0].identity.record.as_deref(), Some("a"));
         assert_eq!(saved[0].snapshot.model, example().model);
         assert!(!saved[0].body.trim().is_empty());
         // Optional fixture for reopening the real response in an isolated app.
@@ -397,7 +468,7 @@ mod tests {
     fn corrected_key_reuses_checkpoint() -> Result<()> {
         let mut db = store::open(std::path::Path::new(":memory:"))?;
         seed(&db);
-        submit(&mut db, "a", &example())?;
+        submit(&mut db, "a", &example(), &[])?;
         let first = claim(&db)?.unwrap();
         process(&mut db, &first, |n, t| {
             crate::cloud::mock_completion(n, t, b"rejected")
@@ -406,7 +477,10 @@ mod tests {
         assert!(jobs[0]["error"].as_str().unwrap().contains("401"));
         assert_eq!(jobs[0]["record"], "a");
         assert!(jobs[0]["standalone"].as_bool().unwrap());
-        db.execute("UPDATE providers SET output_limit=32768 WHERE name='AITUNNEL'", [])?;
+        db.execute(
+            "UPDATE providers SET output_limit=32768 WHERE name='AITUNNEL'",
+            [],
+        )?;
         assert!(retry(&db, &first.id, 1)?);
         assert!(store::claim(&db)?.is_none());
         let next = claim(&db)?.unwrap();
@@ -425,7 +499,7 @@ mod tests {
         let path = dir.path().join("db");
         let mut db = store::open(&path)?;
         seed(&db);
-        submit(&mut db, "a", &example())?;
+        submit(&mut db, "a", &example(), &[])?;
         let first = claim(&db)?.unwrap();
         process(&mut db, &first, |_, _| Err("HTTP 401"))?;
         let barrier = std::sync::Barrier::new(2);
@@ -459,7 +533,7 @@ mod tests {
         assert!(claim(&db)?.is_none());
         assert_eq!(list(&db)?.len(), 1);
         assert_eq!(list(&db)?[0].body, "correct");
-        submit(&mut db, "a", &example())?;
+        submit(&mut db, "a", &example(), &[])?;
         let last = claim(&db)?.unwrap();
         process(&mut db, &last, |_, _| {
             store::open(&path)
@@ -556,8 +630,51 @@ mod tests {
         })?;
         let saved = list(&db)?;
         assert_eq!(saved.len(), 1);
-        assert_eq!(saved[0].record.as_deref(), Some(work.id.as_str()));
+        assert_eq!(saved[0].identity.record.as_deref(), Some(work.id.as_str()));
         assert_eq!(store::library(&db)?.len(), 3);
+        Ok(())
+    }
+    #[test]
+    fn enqueue_validates_source_and_scope_before_waking_generation() -> Result<()> {
+        let mut db = store::open(":memory:".as_ref())?;
+        seed(&db);
+        db.execute_batch("INSERT INTO jobs(id,name,course,tags,status,stage) VALUES('b','title','other','[]','complete','recognize');
+            INSERT INTO records(id,language) VALUES('b','en');
+            INSERT INTO segments VALUES('b',0,0,20,'Wrong speech');")?;
+        let courses = ["test".to_string()];
+        assert!(submit(&mut db, "b", &example(), &courses).is_err());
+        assert!(submit(&mut db, "gone", &example(), &courses).is_err());
+        db.execute("UPDATE segments SET text=' ' WHERE record_id='a'", [])?;
+        assert!(submit(&mut db, "a", &example(), &courses).is_err());
+        assert!(claim(&db)?.is_none());
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM jobs", [], |row| row
+                .get::<_, usize>(0))?,
+            2
+        );
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM notes", [], |row| row
+                .get::<_, usize>(0))?,
+            0
+        );
+        db.execute(
+            "UPDATE segments SET text='Selected speech' WHERE record_id='a'",
+            [],
+        )?;
+        submit(&mut db, "a", &example(), &courses)?;
+        let attempt = claim(&db)?.unwrap();
+        process(&mut db, &attempt, |snapshot, text| {
+            assert_eq!(text, "Selected speech");
+            assert_eq!(snapshot.instruction, "In English");
+            Ok("Complete".to_string())
+        })?;
+        let note = detail(&db, &attempt.id)?.unwrap();
+        assert_eq!(note.identity.record.as_deref(), Some("a"));
+        assert_eq!(note.identity.course.as_deref(), Some("test"));
+        assert!(claim(&db)?.is_none());
+        db.execute("DELETE FROM records WHERE id='a'", [])?;
+        assert!(submit(&mut db, "a", &example(), &courses).is_err());
+        assert!(claim(&db)?.is_none());
         Ok(())
     }
 }

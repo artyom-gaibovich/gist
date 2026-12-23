@@ -2,7 +2,7 @@
 
 ## Problem and outcome
 
-A name like `video_001.mp4` gives little help when revisiting a lecture. Today [media.rs](../../apps/desktop/src-tauri/src/media.rs) derives names from files, recordings or YouTube. [store.rs](../../apps/desktop/src-tauri/src/store.rs) reads the name from the job. [App.tsx](../../apps/desktop/src/App.tsx) displays it in the table and detail. There is no desktop rename command.
+A name like `video_001.mp4` gives little help when revisiting a lecture. Today [media.rs](../../../apps/desktop/src-tauri/src/media.rs) derives names from files, recordings or YouTube. [store.rs](../../../apps/desktop/src-tauri/src/store.rs) reads the name from the job. [App.tsx](../../../apps/desktop/src/App.tsx) displays it in the table and detail. There is no desktop rename command.
 
 Let the owner give any saved transcript a recognizable display title offline. A change must follow the transcript wherever it is referenced while the original file, speech, note titles and generation history stay intact.
 
@@ -16,7 +16,7 @@ Let the owner give any saved transcript a recognizable display title offline. A 
 
 ## Storage risk and dependencies
 
-[notes.rs](../../apps/desktop/src-tauri/src/notes.rs) copies the original job name for standalone generation. A combined result shares the transcript job. Editing `jobs.name` alone would make the two paths diverge. Design a consistent live source label and stable note title before [05](05-rename-notes.md). Preserve enough original metadata for 05 to backfill old titles even after an intervening rename. Do not rely on every transcript being loaded. [04](04-delete-transcripts.md) owns source disposal.
+[notes.rs](../../../apps/desktop/src-tauri/src/notes.rs) copies the original job name for standalone generation. A combined result shares the transcript job. Editing `jobs.name` alone would make the two paths diverge. Design a consistent live source label and stable note title before [05](05-rename-notes.md). Preserve enough original metadata for 05 to backfill old titles even after an intervening rename. Do not rely on every transcript being loaded. [04](04-delete-transcripts.md) owns source disposal.
 
 ## Prototype and how to review
 
@@ -43,4 +43,4 @@ Compare storage before and after migration, including original titles, segments,
 - **Stop** on any file mutation, snapshot rewrite or unsafe upgrade.
 - **Reject** if any linked surface uses stale labels, editing triggers navigation, Cancel writes, or timing or evidence is missing.
 
-Prepare one OpenSpec change for [desktop-workspace](../../openspec/specs/desktop-workspace/spec.md) and source labels in [transcription-notes](../../openspec/specs/transcription-notes/spec.md). Specify title ownership and migration sequencing. Follow the [shared acceptance process](README.md#evidence-required-for-each-change) through owner sign-off.
+Prepare one OpenSpec change for [desktop-workspace](../../../openspec/specs/desktop-workspace/spec.md) and source labels in [transcription-notes](../../../openspec/specs/transcription-notes/spec.md). Specify title ownership and migration sequencing. Follow the [shared acceptance process](README.md#evidence-required-for-each-change) through owner sign-off.

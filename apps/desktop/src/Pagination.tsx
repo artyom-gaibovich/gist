@@ -2,8 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export type Scope =
-  | { kind: "transcripts"; courses: string[]; order: "newest" | "oldest" }
-  | { kind: "notes" }
+  | { kind: "transcripts" | "notes"; courses: string[]; order: "newest" | "oldest" }
   | { kind: "jobs"; active: boolean }
   | { kind: "linkedNotes"; recordId: string };
 
@@ -43,6 +42,7 @@ function firstVisible(container: HTMLDivElement) {
 type Props<T> = {
   label: string;
   empty: string;
+  noMatches?: string;
   scope: Scope;
   revision: Revision;
   session: CollectionSession;
@@ -50,7 +50,7 @@ type Props<T> = {
   render: (rows: T[]) => ReactNode;
 };
 
-export function Collection<T>({ label, empty, scope, revision, session, controls, render }: Props<T>) {
+export function Collection<T>({ label, empty, noMatches, scope, revision, session, controls, render }: Props<T>) {
   const key = scopeKey(scope);
   const signature = JSON.stringify(scope);
   const saved = session.get(key);
@@ -84,7 +84,8 @@ export function Collection<T>({ label, empty, scope, revision, session, controls
     const page = repeated ? last.current!.page : requested?.page ?? 1;
     const bookmark = session.get(key);
     const scroll = requested?.reset && !repeated ? 0 : bookmark?.signature === signature ? bookmark.scroll : 0;
-    const focus = bookmark?.signature === signature ? bookmark.focus : undefined;
+    const focus = bookmark?.signature === signature && (!requested?.reset || repeated || anchor)
+      ? bookmark.focus : undefined;
     setStatus("loading");
     const entity = scope.kind === "jobs" ? "job" : scope.kind === "transcripts" ? "transcript" : "note";
     invoke<PageResult<T>>("collection_page", {
@@ -96,8 +97,9 @@ export function Collection<T>({ label, empty, scope, revision, session, controls
       const accepted = { signature, page: data.page ?? 1,
         scroll: requested?.reset && !repeated ? 0 : latestScroll ?? scroll, focus };
       session.set(key, accepted);
-      const shouldFocus = !mounted.current || !!scroller.current?.contains(document.activeElement);
-      const canAnchor = !requested?.reset || !!anchor;
+      const shouldFocus = (!mounted.current && document.activeElement === document.body)
+        || !!scroller.current?.contains(document.activeElement);
+      const canAnchor = repeated || !requested?.reset || !!anchor;
       restore.current = {
         bookmark: accepted,
         anchor: anchor ?? (canAnchor && mounted.current && scroller.current ? firstVisible(scroller.current) : undefined),
@@ -167,7 +169,7 @@ export function Collection<T>({ label, empty, scope, revision, session, controls
         if (action && bookmark?.signature === signature) bookmark.focus = action;
       }}>
       {previous && (previous.rows.length ? render(previous.rows) : <p className="collection-empty">
-        {previous.collectionTotal ? "No matches. Change or clear the current filters." : empty}
+        {previous.collectionTotal ? noMatches ?? "No matches. Change or clear the current filters." : empty}
       </p>)}
     </div>
     <Pager label={label} result={previous} size={size} choices={allowedSizes(scope.kind)} go={go} resize={resize} />

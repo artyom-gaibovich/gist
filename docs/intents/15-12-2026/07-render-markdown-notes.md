@@ -2,7 +2,7 @@
 
 ## Problem, evidence and desired outcome
 
-[Reading in App.tsx](../../apps/desktop/src/App.tsx) outputs a string and copies it with `writeText`. [Notes.tsx](../../apps/desktop/src/Notes.tsx) truncates the first 110 raw characters. A reader sees literal fences, headings and math delimiters. A long lecture should be comfortable to study offline, including its code and equations. A reader must also be able to recover the exact model response and reuse it in another editor.
+[Reading in App.tsx](../../../apps/desktop/src/App.tsx) outputs a string and copies it with `writeText`. [Notes.tsx](../../../apps/desktop/src/Notes.tsx) truncates the first 110 raw characters. A reader sees literal fences, headings and math delimiters. A long lecture should be comfortable to study offline, including its code and equations. A reader must also be able to recover the exact model response and reuse it in another editor.
 
 This brief owns note presentation, safe copy formats, a text representation for [02 search](02-search-notes.md) and factory prompt guidance. Keep [05 titles](05-rename-notes.md), transcript plain text, the original answer and historical prompts intact. No body editing, cloud rendering, automatic regeneration, file export or executable content.
 
@@ -18,9 +18,9 @@ This brief owns note presentation, safe copy formats, a text representation for 
 
 ## Safety, storage and generation
 
-Treat model output as untrusted. [Tauri configuration](../../apps/desktop/src-tauri/tauri.conf.json) limits resources. Bundle parser, fonts, math, diagram and highlighting assets locally. Forbid arbitrary HTML execution, scripts, event handlers, remote images, automatic navigation, diagram callbacks, external resource fetches and unsafe URL schemes. Keep untrusted markup away from privileged IPC. Only explicit activation of a validated HTTP(S) link may open the system browser. Never navigate the app webview away from Gist. Document any minimal native capability needed. Define and test resource bounds and safe failure for deeply nested or huge blocks. Review dependency size, licensing and CSP compatibility.
+Treat model output as untrusted. [Tauri configuration](../../../apps/desktop/src-tauri/tauri.conf.json) limits resources. Bundle parser, fonts, math, diagram and highlighting assets locally. Forbid arbitrary HTML execution, scripts, event handlers, remote images, automatic navigation, diagram callbacks, external resource fetches and unsafe URL schemes. Keep untrusted markup away from privileged IPC. Only explicit activation of a validated HTTP(S) link may open the system browser. Never navigate the app webview away from Gist. Document any minimal native capability needed. Define and test resource bounds and safe failure for deeply nested or huge blocks. Review dependency size, licensing and CSP compatibility.
 
-[store.rs](../../apps/desktop/src-tauri/src/store.rs) seeds Summary, Lecture notes and Action plan. [prompts.rs](../../apps/desktop/src-tauri/src/prompts.rs) allows users to edit them. Guide new factory templates to use Markdown when helpful, including fenced code and properly delimited math. Upgrade an existing built-in only when its ID, name and body exactly match a known factory version. Preserve renamed, edited, custom and deleted templates, current default selection, pending requests and all saved snapshots. Do not inject extra instructions into user templates. Test with local responses and no provider calls.
+[store.rs](../../../apps/desktop/src-tauri/src/store.rs) seeds Summary, Lecture notes and Action plan. [prompts.rs](../../../apps/desktop/src-tauri/src/prompts.rs) allows users to edit them. Guide new factory templates to use Markdown when helpful, including fenced code and properly delimited math. Upgrade an existing built-in only when its ID, name and body exactly match a known factory version. Preserve renamed, edited, custom and deleted templates, current default selection, pending requests and all saved snapshots. Do not inject extra instructions into user templates. Test with local responses and no provider calls.
 
 ## Prototype and visual review
 
@@ -62,4 +62,4 @@ Automate parser fixtures, source equality, safe URLs, isolated failures, templat
 - **Stop** on uncontrolled external requests, executable provider content, UI lockup, source loss or a required relaxation of isolation without review.
 - **Reject** for broken offline reading, incorrect copying, page-wide overflow, hidden text, template regression or unmet timings.
 
-Prepare one [transcription-notes](../../openspec/specs/transcription-notes/spec.md) OpenSpec change. Specify supported syntax, error isolation, clipboard fallbacks, prompt migration, search representation and test corpus. Complete the [five evidence levels](README.md#evidence-required-for-each-change), including explicit prototype and native acceptance.
+Prepare one [transcription-notes](../../../openspec/specs/transcription-notes/spec.md) OpenSpec change. Specify supported syntax, error isolation, clipboard fallbacks, prompt migration, search representation and test corpus. Complete the [five evidence levels](README.md#evidence-required-for-each-change), including explicit prototype and native acceptance.

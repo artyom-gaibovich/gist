@@ -27,4 +27,4 @@ None.
 
 The [design](design.md) covers the React reader and cards, local rendering assets, Rust page summaries, a narrow native link action, clipboard integration and SQLite initialization. Existing desktop workspace and processing contracts still govern page restoration, typed identities, generation and retries.
 
-[Intent 07](../../../docs/intents/07-render-markdown-notes.md) and its [review rules](../../../docs/intents/README.md) define acceptance. Pagination is already delivered. Transcripts stay plain, and note bodies remain read-only. Independent titles, search UI and indexing, export, cloud rendering, regeneration and release publication are outside this change.
+[Intent 07](../../../docs/intents/15-12-2026/07-render-markdown-notes.md) and its [review rules](../../../docs/intents/15-12-2026/README.md) define acceptance. Pagination is already delivered. Transcripts stay plain, and note bodies remain read-only. Independent titles, search UI and indexing, export, cloud rendering, regeneration and release publication are outside this change.

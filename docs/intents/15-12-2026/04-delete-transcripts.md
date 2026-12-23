@@ -2,9 +2,9 @@
 
 ## Problem, baseline and goal
 
-[App.tsx](../../apps/desktop/src/App.tsx) can open a transcript and start a note but cannot remove the transcript. A user should be able to clear a lecture from the library, recover it later, or permanently remove the saved speech while keeping independent study notes. Deleting a transcript must never delete the user's original media.
+[App.tsx](../../../apps/desktop/src/App.tsx) can open a transcript and start a note but cannot remove the transcript. A user should be able to clear a lecture from the library, recover it later, or permanently remove the saved speech while keeping independent study notes. Deleting a transcript must never delete the user's original media.
 
-[SQLite storage](../../apps/desktop/src-tauri/src/store.rs) deletes segments with the record and sets note references to null on physical deletion. This supports the [existing source-removed contract](../../openspec/specs/transcription-notes/spec.md) but cannot restore links after an ordinary move. [notes.rs](../../apps/desktop/src-tauri/src/notes.rs) needs a valid source when saving a generation response. A careless deletion can lose a paid result.
+[SQLite storage](../../../apps/desktop/src-tauri/src/store.rs) deletes segments with the record and sets note references to null on physical deletion. This supports the [existing source-removed contract](../../../openspec/specs/transcription-notes/spec.md) but cannot restore links after an ordinary move. [notes.rs](../../../apps/desktop/src-tauri/src/notes.rs) needs a valid source when saving a generation response. A careless deletion can lose a paid result.
 
 Extend the single [03 Trash](03-delete-notes.md) using [08 pagination](08-library-pagination.md), [06 live labels](06-rename-transcripts.md), [05 note identity](05-rename-notes.md) and [01 search](01-search-transcripts.md). No second bin, automatic expiry, implicit job cancellation, bulk deletion of linked notes or deletion of original media.
 
@@ -50,10 +50,10 @@ Start with a renamed lecture, two available notes and one trashed note. Move and
 
 ## Verification, cancellation and handoff
 
-Inspect [queue.rs](../../apps/desktop/src-tauri/src/queue.rs), [Processing.tsx](../../apps/desktop/src/Processing.tsx) and every generation entry point. Test competing operations with controlled mock providers, migration rollback, foreign keys, batch atomicity, orphan snapshots and both restore orders. Check search, course options, New note picker, navigation and history after offline restart. Compare test media hashes before and after permanent deletion. Require warm p95 ≤ 200 ms per single move and restore.
+Inspect [queue.rs](../../../apps/desktop/src-tauri/src/queue.rs), [Processing.tsx](../../../apps/desktop/src/Processing.tsx) and every generation entry point. Test competing operations with controlled mock providers, migration rollback, foreign keys, batch atomicity, orphan snapshots and both restore orders. Check search, course options, New note picker, navigation and history after offline restart. Compare test media hashes before and after permanent deletion. Require warm p95 ≤ 200 ms per single move and restore.
 
 - **Redesign** if reviewers cannot predict what happens to linked notes or which busy sources are excluded.
 - **Stop** on media mutation, lost provider response, automatic retry, unexpected cascade or partial commit.
 - **Reject** if Cancel changes data, links remain stale, purged speech is searchable, blocked actions are reachable or required checks fail.
 
-Prepare one OpenSpec change extending [desktop-workspace](../../openspec/specs/desktop-workspace/spec.md), [desktop-processing](../../openspec/specs/desktop-processing/spec.md) and [transcription-notes](../../openspec/specs/transcription-notes/spec.md). Include a state matrix and race tests. Apply the [shared completion rules](README.md#evidence-required-for-each-change) with explicit final owner acceptance.
+Prepare one OpenSpec change extending [desktop-workspace](../../../openspec/specs/desktop-workspace/spec.md), [desktop-processing](../../../openspec/specs/desktop-processing/spec.md) and [transcription-notes](../../../openspec/specs/transcription-notes/spec.md). Include a state matrix and race tests. Apply the [shared completion rules](README.md#evidence-required-for-each-change) with explicit final owner acceptance.

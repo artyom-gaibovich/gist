@@ -1,19 +1,18 @@
 const assert = require("node:assert/strict");
 const { join } = require("node:path");
-const { chromium } = require(process.env.GIST_PLAYWRIGHT_PATH || "playwright");
 
-function installIpc() {
+function installIpc(seed) {
   const callbacks = new Map();
   const listeners = new Map();
   const commands = [];
   let nextCallback = 1;
-  const records = Array.from({ length: 1248 }, (_, index) => {
+  const records = seed?.records || Array.from({ length: 1248 }, (_, index) => {
     const n = index + 1;
     return { id: "R" + n, name: "Lecture " + n, course: "CS" + (index % 120 + 1), created: 100 };
   });
-  const noteRows = Array.from({ length: 480 }, (_, index) => ({
+  const noteRows = seed?.notes || Array.from({ length: 480 }, (_, index) => ({
     id: index === 150 ? "R151" : "N" + (index + 1), record: index < 12 ? "R1" : "R151",
-    title: "Lecture notes " + (index + 1), prompt: "Summary", provider: "OpenAI", model: "test",
+    title: "Summary · Lecture notes " + (index + 1), sourceLabel: index < 12 ? "Lecture 1" : "Lecture 151", course: index < 12 ? "CS1" : "CS31", prompt: "Summary", provider: "OpenAI", model: "test",
     preview: "A saved note", created: 100,
   }));
   const jobs = records.map((row, index) => ({
@@ -28,7 +27,8 @@ function installIpc() {
     }
   };
   window.testLibrary = {
-    commands,
+    commands, records, noteRows, emit,
+    calls: [],
     slow: 0,
     error: false,
     removeAfter(n) { records.splice(n); emit("jobs-changed"); },
@@ -39,6 +39,23 @@ function installIpc() {
     },
   };
   const mock = window.testLibrary;
+  function readMockNote(row) {
+    const snapshot = row.snapshot || { name: row.prompt, model: row.model, provider: row.provider, body: "Prompt", instruction: "" };
+    let body = "## Key idea\n\n";
+    const blocks = [{tag:"h2",start:0,end:11,children:[{tag:"text",start:3,end:11,value:"Key idea"}]}];
+    const paragraphs = [row.preview, row.question].filter(Boolean);
+    // Keep a long document for the page-two scroll restoration check.
+    if (row.id === "N029") {
+      for (let i=1;i<=35;i++) paragraphs.push("Example " + i + ". " + row.preview);
+    }
+    for (const value of paragraphs) {
+      const start = body.length;
+      const end = start + value.length;
+      blocks.push({tag:"p",start,end,children:[{tag:"text",start,end,value}]});
+      body += value + "\n\n";
+    }
+    return { ...row, body, snapshot, document: {blocks,readable:paragraphs.join("\n\n"),runs:[]} };
+  }
   const slice = (rows, total, page, size) => {
     const pageCount = Math.ceil(rows.length / size);
     const actual = pageCount ? Math.min(page, pageCount) : null;
@@ -53,13 +70,19 @@ function installIpc() {
     transformCallback(callback) { const id = nextCallback++; callbacks.set(id, callback); return id; },
     async invoke(command, args) {
       commands.push({ command, args });
+      if (mock.delay?.command === command) {
+        const { wait, fail } = mock.delay;
+        delete mock.delay;
+        if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+        if (fail) throw Error("Injected lookup failure");
+      }
       switch (command) {
         case "plugin:event|listen": listeners.set(args.handler, args.event); return args.handler;
         case "plugin:event|unlisten": return;
         case "model_status": return "ready";
-        case "profile": return { configured: false, output_limit: 16384 };
-        case "prompts": return [];
-        case "workspace_summary": return { courses: [...new Set(records.map(row => row.course))], activeJobs: jobs.filter(row => row.status === "queued").length };
+        case "profile": return seed?.profile || { configured: false, output_limit: 16384 };
+        case "prompts": return seed?.prompts || [];
+        case "workspace_summary": return { noteCourses: [...new Set([...records,...noteRows].map(row=>row.course).filter(Boolean))], courses: [...new Set(records.map(row => row.course))], activeJobs: jobs.filter(row => row.status === "queued").length };
         case "transcript_detail": {
           const row = records.find(row => row.id === args.id);
           return row ? { ...row, language: "en", tags: [], text: "The complete body of " + row.name + ".\n\n" + "A long transcript. ".repeat(550) } : null;
@@ -67,6 +90,7 @@ function installIpc() {
         case "note_detail": {
           if (window.readerFixtures) return window.readerFixtures[args.id];
           const row = noteRows.find(row => row.id === args.id);
+          if (row && seed) return readMockNote(row);
           return row ? { ...row, body: "A complete saved note", snapshot: { name: row.prompt, model: row.model, provider: row.provider, body: "Prompt", instruction: "" } } : null;
         }
         case "open_note_link":
@@ -74,11 +98,23 @@ function installIpc() {
           return;
         case "note_source": {
           const row = records.find(row => row.id === args.id);
-          return row && { ...row, usable: true };
+          return row && { ...row, usable: !seed || !!row.speech };
         }
         case "note_sources_page": {
           const term = args.term.toLowerCase();
-          return slice(records.filter(row => (row.name + " " + row.course).toLowerCase().includes(term)), records.length, args.page, 25);
+          return slice(records.filter(row => (!args.courses.length || args.courses.includes(row.course)) &&
+            (row.name + " " + row.course).toLowerCase().includes(term.trim())), records.length, args.page, 25);
+        }
+        case "create_note": {
+          const row = records.find(r=>r.id===args.id);
+          if (!row?.speech || (args.courses.length && !args.courses.includes(row.course))) throw Error("Transcript unavailable.");
+          const id = "J" + (mock.calls.length+1);
+          mock.calls.push({ speech:row.speech, id:args.id, snapshot:args.note });
+          noteRows.unshift({ id, record:row.id, sourceLabel:row.name, title:args.note.name+" · "+row.name,
+            course:row.course, prompt:args.note.name, provider:args.note.provider, model:args.note.model,
+            preview:row.point, snapshot:args.note, created:1800000000 });
+          jobs.unshift({ ...jobs[0], id, name:row.name, status:"complete", stage:"generate", course:row.course, record:row.id, note:id, standalone:true });
+          return;
         }
         case "collection_page": {
           const { scope, page, size, anchor } = args.request;
@@ -93,7 +129,8 @@ function installIpc() {
             matches = jobs.filter(row => !scope.active || row.status === "queued");
           } else {
             all = scope.kind === "linkedNotes" ? noteRows.filter(row => row.record === scope.recordId) : noteRows;
-            matches = all;
+            matches = scope.kind === "linkedNotes" ? all : all.filter(row=>!scope.courses.length || scope.courses.includes(row.course));
+            if (scope.order === "oldest") matches.reverse();
           }
           const rank = anchor ? matches.findIndex(row => row.id === anchor.id) : -1;
           const slow = mock.slow === page;
@@ -251,10 +288,9 @@ async function check(browser, width, height, full) {
   await go(1);
   await range("1–25 of 480");
   await page.getByRole("button", { name: /New note/ }).click();
-  await page.getByRole("button", { name: "Transcript · Select a recording" }).click();
-  await page.getByRole("combobox", { name: "Transcript", exact: true }).fill("Lecture 151");
-  await page.getByRole("option", { name: /Lecture 151 ·/ }).click();
-  await page.getByRole("button", { name: /Transcript · Lecture 151/ }).waitFor();
+  await page.getByRole("textbox", { name: "Source transcript" }).fill("Lecture 151");
+  await page.getByRole("button", { name: /Lecture 151 ·/ }).click();
+  await page.locator(".chosen-source").getByText(/R151/).waitFor();
   await page.locator("aside").getByRole("button", { name: /Processing/ }).click();
   await range("1–25 of 1,249");
   await page.getByRole("button", { name: "Active jobs · 4" }).click();
@@ -311,14 +347,18 @@ async function check(browser, width, height, full) {
   await page.close();
 }
 
-module.exports = {installIpc};
+async function withBrowser(test) {
+  const { chromium } = require(process.env.GIST_PLAYWRIGHT_PATH || "playwright");
+  const browser = await chromium.launch({ executablePath: process.env.GIST_CHROME_PATH || undefined,
+    args: process.env.GIST_SINGLE_PROCESS ? ["--single-process", "--in-process-gpu", "--disable-gpu"] : [] });
+  try { await test(browser); } finally { await browser.close(); }
+}
+
+module.exports = {installIpc, withBrowser};
 if (require.main === module) (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.GIST_CHROME_PATH || undefined });
-  try {
-    await check(browser, 1200, 800, false);
-    await check(browser, 800, 550, true);
-    console.log("Desktop pagination passed at 1200 × 800 and 800 × 550 with mocked Tauri IPC.");
-  } finally {
-    await browser.close();
+  for (const [width,height] of [[1200,800],[800,550]]) {
+    await withBrowser(browser => check(browser,width,height,true));
+    await withBrowser(browser => require("./notes-by-course.cjs")(browser,width,height,installIpc));
   }
+  console.log("Desktop pagination and course notes passed at both sizes with mocked Tauri IPC.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -30,6 +30,8 @@ async function fixtures() {
       ...notes[i],
       id,
       document: docs[i],
+      sourceLabel: "Lecture 1",
+      course: "CS1",
       record: i === 7 ? null : "R1",
       created: 123,
       snapshot: {
@@ -85,7 +87,7 @@ async function check(browser, width, height, records) {
   const wait = () => page.waitForSelector("[data-state=pending]", { state: "detached" });
   const last = () => page.evaluate(() => window.writes.at(-1));
   const open = async (i) => {
-    await page.locator('.note-row[data-row-id="N' + i + '"]').click();
+    await page.locator('[data-row-action="note:N' + i + '"]').click();
     await body.waitFor();
   };
   const back = () => button("← Notes").click();

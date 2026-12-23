@@ -2,7 +2,7 @@
 
 ## Context
 
-The [brief](../../../docs/intents/07-render-markdown-notes.md) describes an older checkout. These are the conflicts found at `a173484` before choosing an approach.
+The [brief](../../../docs/intents/15-12-2026/07-render-markdown-notes.md) describes an older checkout. These are the conflicts found at `a173484` before choosing an approach.
 
 | Current behavior or constraint | Consequence for 07 |
 | --- | --- |
@@ -33,7 +33,7 @@ Return a typed block tree for detail, including source spans and literal content
 
 - Give each block a stable key within the answer using its source start and type. Store half-open UTF-8 byte ranges against the original string. Convert at the UI boundary to UTF-16 offsets with a per-body index. Test CRLF, emoji, combining marks, Cyrillic and escaped punctuation.
 - Emit readable text runs with output ranges, block keys and one or more original spans. Adjacent styled words remain contiguous. Separate paragraphs and rows with newlines and cells with tabs. Keep code punctuation, link labels and formula source. Omit syntax delimiters, link targets, badges, buttons, prompt and instruction fields. Record replacements such as decoded entities explicitly so a match can span multiple nodes.
-- A fixture consumer for [02](../../../docs/intents/02-search-notes.md) resolves a text range to Preview nodes and original Markdown spans. Map an expression to its whole rendered formula plus the matching source range. Reveal it without rewriting math or highlighting inside generated glyphs. Future normalization and ranking belong to 02.
+- A fixture consumer for [02](../../../docs/intents/15-12-2026/02-search-notes.md) resolves a text range to Preview nodes and original Markdown spans. Map an expression to its whole rendered formula plus the matching source range. Reveal it without rewriting math or highlighting inside generated glyphs. Future normalization and ranking belong to 02.
 - For both card lists, project only the selected page in Rust. Read a bounded prefix (initially 8,192 Unicode scalars per row plus a truncation flag), stop at 110 readable characters plus lookahead, and append an ellipsis only for omitted content. Discard incomplete trailing syntax at the prefix boundary. If no safe excerpt fits, show a neutral preview-unavailable label outside searchable text. Preserve existing counts, order, IDs, summary fields and transaction consistency. No body, tree or snapshot crosses list IPC. Defer a persisted index until search needs it.
 
 ### Keep reading position independent of layout

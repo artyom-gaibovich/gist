@@ -2,7 +2,7 @@
 
 ## Problem and outcome
 
-In [App.tsx](../../apps/desktop/src/App.tsx), `refresh` fetches jobs, records and complete notes. The library slices an in-memory array and `Show more` adds 50 rows. [NoteList](../../apps/desktop/src/Notes.tsx) and [Processing](../../apps/desktop/src/Processing.tsx) render entire collections. Reaching navigation gets harder as a library grows. A user should always see where they are, jump to a known range and return from reading without finding their place again.
+In [App.tsx](../../../apps/desktop/src/App.tsx), `refresh` fetches jobs, records and complete notes. The library slices an in-memory array and `Show more` adds 50 rows. [NoteList](../../../apps/desktop/src/Notes.tsx) and [Processing](../../../apps/desktop/src/Processing.tsx) render entire collections. Reaching navigation gets harder as a library grows. A user should always see where they are, jump to a known range and return from reading without finding their place again.
 
 This is the recommended first change. It owns collection layout, bounded retrieval and navigation. [Search](01-search-transcripts.md) and [Trash](03-delete-notes.md) consume these rules when introduced. Keep continuous document reading, model selection, course pickers and intake behavior intact.
 
@@ -24,7 +24,7 @@ This is the recommended first change. It owns collection layout, bounded retriev
 
 ## Storage and integration constraints
 
-[store.rs](../../apps/desktop/src-tauri/src/store.rs) currently enumerates jobs and records. [notes.rs](../../apps/desktop/src-tauri/src/notes.rs) includes full bodies and snapshots. Design bounded Tauri queries in [lib.rs](../../apps/desktop/src-tauri/src/lib.rs). Apply filters, search and stable ordering in SQLite before slicing. Return coherent totals, short previews and only required metadata. Resolve full documents by ID on demand. Ignore stale responses after navigation or a jobs-changed event.
+[store.rs](../../../apps/desktop/src-tauri/src/store.rs) currently enumerates jobs and records. [notes.rs](../../../apps/desktop/src-tauri/src/notes.rs) includes full bodies and snapshots. Design bounded Tauri queries in [lib.rs](../../../apps/desktop/src-tauri/src/lib.rs). Apply filters, search and stable ordering in SQLite before slicing. Return coherent totals, short previews and only required metadata. Resolve full documents by ID on demand. Ignore stale responses after navigation or a jobs-changed event.
 
 Audit every consumer of the old arrays. Global active job counts, course codes, recent shortcuts, the searchable New note picker, linked notes, detail navigation from Processing and off-page source links must still cover the whole applicable set. Do not fetch every body to achieve that. Keep queue execution independent of the page on screen. Specify how the count and rows stay consistent under writes. Choose the query strategy in the design.
 
@@ -55,4 +55,4 @@ Success requires bounded payloads and rendered rows for Small, Medium and Large,
 - **Stop implementation** if a page boundary hides active work or silently changes document identity.
 - **Reject acceptance** for duplicate or missing rows on unchanged data, full-body collection transfers, lost position, clipped controls or any failed scenario.
 
-Prepare one OpenSpec change against [desktop-workspace](../../openspec/specs/desktop-workspace/spec.md), checking [desktop-processing](../../openspec/specs/desktop-processing/spec.md) and [transcription-notes](../../openspec/specs/transcription-notes/spec.md). Include a consumer inventory, state transitions and page-query contracts in design. Apply the [shared evidence and completion rules](README.md#evidence-required-for-each-change), including strict validation, native comparison and owner acceptance.
+Prepare one OpenSpec change against [desktop-workspace](../../../openspec/specs/desktop-workspace/spec.md), checking [desktop-processing](../../../openspec/specs/desktop-processing/spec.md) and [transcription-notes](../../../openspec/specs/transcription-notes/spec.md). Include a consumer inventory, state transitions and page-query contracts in design. Apply the [shared evidence and completion rules](README.md#evidence-required-for-each-change), including strict validation, native comparison and owner acceptance.

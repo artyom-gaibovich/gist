@@ -1,4 +1,4 @@
-"""Generate a disposable Gist v4 library for browser-independent native review."""
+"""Generate a disposable Gist v5 library for browser-independent native review."""
 
 import argparse
 import re
@@ -31,17 +31,20 @@ def create_fixture(path, name):
     count, notes = LIBRARIES[name]
     migration = (DESKTOP / "src-tauri/src/store.rs").read_text().split("pub fn open", 1)[1].split("#[derive(Serialize)]", 1)[0]
     sql = re.findall(r'execute_batch[(]\s*"((?:CREATE TABLE |ALTER TABLE )[^"]+)"', migration)
-    if len(sql) != 5:
+    if len(sql) != 6:
         raise RuntimeError("Update the fixture generator for the current migration")
     with sqlite3.connect(path) as db:
         db.execute("PRAGMA foreign_keys=ON")
         for script in sql:
             db.executescript(script)
         stamp = 1797076800
+        db.execute("INSERT INTO prompts VALUES('review','Study guide','Explain the main ideas.')")
         for index in range(count, 0, -1):
             identifier = f"R{index:04}"
             course = (index - 1) % 120
             title = "Optimization lecture · Gradient descent" if index == 151 else TITLES[(index - 1) % len(TITLES)]
+            if index in (39, 40):
+                title = "Лекция 1"
             created = stamp - ((index - 1) // 3) * 86400
             interrupted = index % 89 == 47
             db.execute(
@@ -65,9 +68,18 @@ def create_fixture(path, name):
                 )
             else:
                 db.execute("UPDATE jobs SET stage='generate',status='complete',error=NULL WHERE id=?", (identifier,))
+            snapshot = SNAPSHOT if index != 2 else SNAPSHOT.replace('Summary', 'Study guide')
+            if index == 1:
+                db.execute("UPDATE jobs SET name='Midterm review' WHERE id=?", (identifier,))
+            if index in (22, 23):
+                db.execute("UPDATE jobs SET course=?,name='HIST110 archive visit' WHERE id=?",
+                           ("HIST110" if index == 22 else "", identifier))
             db.execute("INSERT INTO notes VALUES(?,?,?,?,?,?)",
-                       (identifier, None if index == 22 else parent, int(identifier != parent),
-                        SNAPSHOT, (SPEECH[index % 2] * (26 if index % 9 else 100)).strip(), date))
+                       (identifier, None if index in (22, 23) else parent, int(identifier != parent),
+                        snapshot, ("## Key ideas\n\n" + SPEECH[index % 2] * (26 if index % 9 else 100)).strip(), date))
+        if name != "walkthrough":
+            db.execute("INSERT INTO jobs(id,name,course,tags,stage,status,created) VALUES('pending','Unfinished','Other','[]','generate','interrupted',?)", (stamp,))
+            db.execute("INSERT INTO notes VALUES('pending','R0001',1,?,NULL,NULL)", (SNAPSHOT,))
         bytes_on_disk = db.execute("PRAGMA page_count").fetchone()[0] * db.execute("PRAGMA page_size").fetchone()[0]
         text_bytes, max_transcript = db.execute(
             "SELECT sum(size),max(size) FROM (SELECT sum(length(CAST(text AS BLOB))) size FROM segments GROUP BY record_id)"

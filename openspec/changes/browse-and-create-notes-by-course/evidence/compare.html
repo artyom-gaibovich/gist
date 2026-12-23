@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gist · Prototype B and desktop UI</title>
+<style>
+  body { margin: 2rem auto; max-width: 2440px; padding: 0 1rem; font: 16px/1.5 system-ui; color: #ebebf2; background: #17171b; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  figure { margin: 0; color: #cacada; }
+  img { display: block; width: 100%; margin-top: .5rem; }
+  a { color: #b6bcff; }
+</style>
+<h1>Notes by course · Prototype B and desktop UI</h1>
+<p>Offline Chromium captures with simulated commands. Select an image for full size. Native verification is pending.</p>
+<script>
+for (const size of ["800x550", "1200x800"]) {
+  for (const [state,label] of Object.entries({normal:"Notes",focus:"Keyboard preview",empty:"First note",composer:"Selected source",failure:"Page error"})) {
+    const title = document.createElement("h2");
+    title.textContent = size + " · " + label;
+    const pair = document.createElement("section");
+    for (const [name,prefix] of [["Approved B v1","../../../../docs/prototypes/09-notes-by-course/screenshots/B-"],["Built React UI","notes-"]]) {
+      const file = prefix + size + "-" + state + ".png";
+      const figure = document.createElement("figure");
+      figure.innerHTML = '<figcaption>'+name+'</figcaption><a href="'+file+'"><img alt="'+name+' · '+label+'" src="'+file+'"></a>';
+      pair.append(figure);
+    }
+    document.body.append(title,pair);
+  }
+}
+</script>
+</html>

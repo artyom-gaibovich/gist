@@ -2,7 +2,7 @@
 
 ## Problem and expected result
 
-A student remembers a phrase from a two-hour lecture but has no filename or date. [App.tsx](../../apps/desktop/src/App.tsx) currently filters exact course codes and sorts by date. The [New note picker](../../apps/desktop/src/Notes.tsx) searches source labels. Neither finds speech in the library. A user should find a recording offline, see why it matched, jump to the passage and return to the same results.
+A student remembers a phrase from a two-hour lecture but has no filename or date. [App.tsx](../../../apps/desktop/src/App.tsx) currently filters exact course codes and sorts by date. The [New note picker](../../../apps/desktop/src/Notes.tsx) searches source labels. Neither finds speech in the library. A user should find a recording offline, see why it matched, jump to the passage and return to the same results.
 
 Build on [08 paging](08-library-pagination.md) and [06 titles](06-rename-transcripts.md). Own the shared search behavior reused in [02](02-search-notes.md). Keep Transcripts and Notes independent. Leave global search, embeddings, stemming, typo correction, transcript editing and changes to course picker semantics out of scope.
 
@@ -10,7 +10,7 @@ Build on [08 paging](08-library-pagination.md) and [06 titles](06-rename-transcr
 
 - Place a labeled search field alongside existing controls. `⌘F` focuses it from the list. Search automatically after 200–300 ms of inactivity. Escape and the clear button empty the query. A blank query restores the prior date order. Preserve course selection, including multiple exact codes. Reset to page one on query, course or sort change.
 - Search current title, course code, tags and complete transcript. Apply the selected course set first. Match every unquoted term as a substring in any eligible field of the same record, in any order. Quoted phrases require contiguous normalized text in one field. Normalize case and whitespace, support Unicode and Russian е/ё equivalence, preserve original display. Treat punctuation as data. Document unfinished quote behavior and literal escaping in design.
-- [store.rs](../../apps/desktop/src-tauri/src/store.rs) stores ordered segments. Match the same text a reader sees, including phrases spanning segment boundaries. Specify how normalized offsets map to originals. Choose a local SQLite strategy that supports partial words and mixed scripts. Test it against actual requirements before committing to an index.
+- [store.rs](../../../apps/desktop/src-tauri/src/store.rs) stores ordered segments. Match the same text a reader sees, including phrases spanning segment boundaries. Specify how normalized offsets map to originals. Choose a local SQLite strategy that supports partial words and mixed scripts. Test it against actual requirements before committing to an index.
 - With a query, default to Most relevant. Rank title matches above body-only matches. Also offer Newest first and Oldest first. Resolve ties deterministically. Return exact totals, bounded rows and relevant excerpts. Highlight the original matching text without inserting untrusted HTML. Explain tag and course matches even when no speech matches.
 - Show a distinct no-results state with a clear action, a count, pending feedback and retryable errors. Keep the latest request authoritative, including after clearing the field. Exclude trashed items when [04](04-delete-transcripts.md) lands. Refresh after title changes without relying on all rows in React.
 
@@ -45,4 +45,4 @@ Test normalization, literal punctuation, field combinations, segment joins, pagi
 - **Stop** on network disclosure, corrupted speech or a design requiring every document body in the webview.
 - **Reject** if off-page matches disappear, filters leak, stale queries win, Unicode highlights drift or timing targets fail. Clearing a query must cancel its visible effects.
 
-Prepare one [desktop-workspace](../../openspec/specs/desktop-workspace/spec.md) OpenSpec change. Specify query grammar, tie breaks, native payloads, index lifecycle if needed, reading navigation and reusable tests. Complete [all acceptance levels](README.md#evidence-required-for-each-change) with the owner.
+Prepare one [desktop-workspace](../../../openspec/specs/desktop-workspace/spec.md) OpenSpec change. Specify query grammar, tie breaks, native payloads, index lifecycle if needed, reading navigation and reusable tests. Complete [all acceptance levels](README.md#evidence-required-for-each-change) with the owner.

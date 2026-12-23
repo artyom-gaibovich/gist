@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gist · Prototype v1 · Browser captures</title>
+  <style>
+    :root { color-scheme:dark; background:#0c1220; color:#f2f5fc; font:15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif; }
+    body { margin:0 auto; padding:24px; max-width:2440px; }
+    h1 { font:normal 34px Georgia,serif; margin:0; }
+    a { color:#99bcff; }
+    nav,header,section { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    header { justify-content:space-between; }
+    nav { margin:18px 0; }
+    button,select { color:inherit; border:1px solid #35455c; padding:8px 12px; background:#121d30; border-radius:8px; font:inherit; }
+    button { cursor:pointer; }
+    button[aria-pressed=true] { border-color:#99bcff; background:#1d3459; }
+    section { align-items:start; }
+    figure { flex:1; min-width:330px; margin:0; }
+    figcaption { margin-bottom:8px; color:#b7c8e3; }
+    img { width:100%; outline:1px solid #35455c; border-radius:8px; }
+    p { color:#b7c8e3; }
+  </style>
+</head>
+<body>
+  <header><h1>Notes by course · v1</h1><a href="index.html">Open interactive prototype →</a></header>
+  <nav aria-label="Compare screenshots">
+    <select id="size" aria-label="Viewport"><option value="800x550">800 × 550</option><option value="1200x800">1200 × 800</option></select>
+    <select id="state" aria-label="State">
+      <option value="normal">Notes · First page</option><option value="focus">Keyboard preview</option>
+      <option value="boundary">Last page · Missing sources</option><option value="failure">Page error</option>
+      <option value="empty">First note · Empty course</option><option value="composer">First note · Composer</option>
+    </select>
+    <button data-pair="AB" aria-pressed="true">A and B</button>
+    <button data-pair="TA" aria-pressed="false">Transcripts and A</button>
+    <button data-pair="TB" aria-pressed="false">Transcripts and B</button>
+  </nav>
+  <section aria-live="polite"></section>
+  <p>Click a capture to inspect it at full size. The Transcripts reference uses the same offline mock and seed. The bottom strip belongs to the prototype.</p>
+  <script>
+    const size=document.querySelector("#size"), state=document.querySelector("#state");
+    let pair="AB";
+    function draw() {
+      const names={A:"A · Source column",B:"B · Source under title",T:"Transcripts"};
+      document.querySelector("section").innerHTML=Array.from(pair,v=>{
+        const url="screenshots/"+(v==="T"?pair[1]:v)+"-"+size.value+"-"+(v==="T"?"transcripts":state.value)+".png";
+        const title=names[v]+" · "+size.selectedOptions[0].textContent+(v==="T"?"":" · "+state.selectedOptions[0].textContent);
+        return '<figure><figcaption>'+title+'</figcaption><a href="'+url+'"><img alt="'+title+'" src="'+url+'"></a></figure>';
+      }).join("");
+      for (const button of document.querySelectorAll("button")) button.setAttribute("aria-pressed",button.dataset.pair===pair);
+    }
+    for (const button of document.querySelectorAll("button")) button.onclick=()=>{pair=button.dataset.pair;draw();};
+    size.onchange=state.onchange=draw;
+    draw();
+  </script>
+</body>
+</html>

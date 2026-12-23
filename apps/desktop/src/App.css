@@ -332,3 +332,73 @@ header > .primary { width: auto; padding-inline: 16px; }
   .intake-scroll .drop span { font-size: 11px; }
   .intake-actions .primary { min-height: 34px; }
 }
+
+/* The note title and its source share the first column. */
+.shortcut b { margin-left: auto; }
+.collection-rows:has(.notes-table) { scroll-padding-block-start: 38px; }
+.notes-table { table-layout: fixed; }
+.collection-rows .notes-table th:first-child { width: auto; }
+.notes-table th:nth-child(2) { width: 105px; }
+.notes-table th:nth-child(3) { width: 28%; }
+.notes-table th:last-child { width: 103px; }
+.notes-table .row-link { width: 100%; gap: 7px; padding-block: 4px; border-radius: 4px; }
+.notes-table .row-link:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.notes-table tbody tr { cursor: pointer; }
+.notes-table tr:focus-within { background: var(--selected); }
+.notes-table .row-link svg, .notes-table b { color: var(--accent); }
+.notes-table :is(strong,small,td > span,.row-link span) {
+  display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.collection-rows .notes-table .course-cell .badge { display: inline-block; max-width: 100%; }
+.notes-table small { margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.notes-table strong, .notes-table b { font-weight: 550; }
+.note-preview {
+  position: fixed; z-index: 3; width: min(440px,65vw); padding: 12px 15px;
+  border-radius: 10px; background: var(--rail); border: 1px solid var(--line); box-shadow: 0 6px 24px #0006;
+  color: var(--muted); font-size: 14px; overflow-wrap: anywhere;
+  max-height: calc(50vh - 40px); overflow: hidden; pointer-events: none;
+}
+.note-preview div { margin-top: 4px; }
+@container (max-width: 720px) {
+  .collection-rows .notes-table :is(th,td) { padding-inline: 5px; }
+  .collection-rows .notes-table .row-link { font-size: 13px; padding-inline: 2px; }
+  .notes-table th:nth-child(2), .notes-table th:last-child { width: 84px; }
+  .notes-table th:nth-child(3) { width: 26%; }
+  .collection-rows .notes-table .badge { padding-inline: 5px; font-size: 12px; }
+  .notes-table th { font-size: 12px; }
+}
+
+.composer .back { margin: 0; }
+.composer-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex: 1; min-height: 0; }
+.composer-columns section { padding: 14px; border-radius: 10px; min-height: 0; min-width: 0; margin: 0; }
+.composer .stack { gap: 10px; }
+.composer .picker-pages { padding: 0; flex-wrap: wrap; }
+.composer .trigger { width: 100%; }
+.composer .trigger span { overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.composer .code .trigger span { max-height: 4.35em; overflow-y: auto; }
+.composer .primary { min-height: 36px; width: auto; align-self: end; padding-inline: 16px; margin: auto 0 0; }
+.composer-fields, .composer-prompt, .source-list { overflow: auto; overscroll-behavior: contain; }
+.composer-prompt { padding: 5px; margin: -5px; }
+.composer .note-fields .back { align-self: start; padding: 0; }
+.composer .note-fields .reading { font: inherit; color: var(--muted); }
+.chosen-source { font-size: 14px; padding: 10px; border-left: 2px solid var(--accent); background: var(--rail); overflow-wrap: anywhere; }
+.chosen-source .badge { padding: 2px 6px; margin-right: 6px; }
+.source-list button {
+  width: 100%; justify-content: space-between; text-align: left; overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line); border-radius: 5px; font-size: 14px;
+}
+.source-list button:focus-visible { outline-offset: -2px; }
+.source-list [aria-pressed=true] { background: var(--selected); color: var(--accent); }
+.composer small { display: block; color: var(--muted); font-size: 12px; }
+@container (max-width: 720px) {
+  .composer-columns { grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); gap: 8px; }
+  .composer-columns section { padding: 9px; }
+  .composer .stack { gap: 6px; }
+  .composer :is(label,p,.trigger,.chosen-source,button,.note-fields .reading) { font-size: 13px; }
+  .composer :is(.trigger,input:not([type=checkbox])) { margin-top: 2px; padding: 4px 6px; min-height: 31px; }
+  .composer textarea { height: 48px; }
+  .composer .picker-pages { gap: 4px; }
+  .chosen-source { padding: 5px; }
+}
+
+.note-info details > div { overflow-wrap: anywhere; }

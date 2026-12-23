@@ -2,7 +2,7 @@
 
 ## Problem and outcome
 
-The [Notes list](../../apps/desktop/src/Notes.tsx) shows every saved result with a raw prefix. A user may remember a line of code, a formula or a conclusion near the end of a lecture summary. They should find that note locally, distinguish it from other results for the same recording and read the matched passage in context.
+The [Notes list](../../../apps/desktop/src/Notes.tsx) shows every saved result with a raw prefix. A user may remember a line of code, a formula or a conclusion near the end of a lecture summary. They should find that note locally, distinguish it from other results for the same recording and read the matched passage in context.
 
 Reuse [08 pagination](08-library-pagination.md), [05 independent titles](05-rename-notes.md), [06 source labels](06-rename-transcripts.md), [07 Markdown text mapping](07-render-markdown-notes.md) and [01 query behavior](01-search-transcripts.md). Limit scope to the Notes collection and the open note. No cross-library query, semantic expansion, typo correction, prompt-body search or provider calls.
 
@@ -36,10 +36,10 @@ Find `изучаем машинное обучение` in `Изучаем **м�
 
 ## Success, cancellation and verification
 
-Use [notes.rs](../../apps/desktop/src-tauri/src/notes.rs) and [store.rs](../../apps/desktop/src-tauri/src/store.rs) to trace generation, retrieval and relationships. Test text mapping, index freshness if used, ID-based matching, ranking, paging and malformed input. Automate keyboard, cancellation and rapid changes. Check rendered highlights, copying and offline restart on Mac. On [shared fixtures](README.md#test-fixtures-and-performance-targets) require warm p95 ≤ 200 ms Medium, ≤ 500 ms Large and ≤ 300 ms to readable result. Report heavy preview completion separately.
+Use [notes.rs](../../../apps/desktop/src-tauri/src/notes.rs) and [store.rs](../../../apps/desktop/src-tauri/src/store.rs) to trace generation, retrieval and relationships. Test text mapping, index freshness if used, ID-based matching, ranking, paging and malformed input. Automate keyboard, cancellation and rapid changes. Check rendered highlights, copying and offline restart on Mac. On [shared fixtures](README.md#test-fixtures-and-performance-targets) require warm p95 ≤ 200 ms Medium, ≤ 500 ms Large and ≤ 300 ms to readable result. Report heavy preview completion separately.
 
 - **Redesign** if reviewers cannot tell which note matched or why.
 - **Stop** for altered stored Markdown, hidden request exposure, external requests or unbounded body transfer.
 - **Reject** if clearing leaves stale results, valid matches vanish, code or formulas break, or timing or navigation checks fail.
 
-Prepare one OpenSpec change for [transcription-notes](../../openspec/specs/transcription-notes/spec.md) with shared [workspace](../../openspec/specs/desktop-workspace/spec.md) behavior referenced. Specify searchable fields, offset mapping, fallback and data freshness. Follow the [shared completion rules](README.md#evidence-required-for-each-change) through owner acceptance.
+Prepare one OpenSpec change for [transcription-notes](../../../openspec/specs/transcription-notes/spec.md) with shared [workspace](../../../openspec/specs/desktop-workspace/spec.md) behavior referenced. Specify searchable fields, offset mapping, fallback and data freshness. Follow the [shared completion rules](README.md#evidence-required-for-each-change) through owner acceptance.

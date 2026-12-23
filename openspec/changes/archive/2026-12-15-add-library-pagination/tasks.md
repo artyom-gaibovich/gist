@@ -31,7 +31,7 @@
 
 ## Acceptance traceability
 
-IDs 08.1–08.8 follow the order of the [Intent 08 acceptance table](../../../../docs/intents/08-library-pagination.md#acceptance-scenarios). See [verification](verification.md) for reproduction commands, native captures and timing samples. The owner confirmed final acceptance on 2026-12-15.
+IDs 08.1–08.8 follow the order of the [Intent 08 acceptance table](../../../../docs/intents/15-12-2026/08-library-pagination.md#acceptance-scenarios). See [verification](verification.md) for reproduction commands, native captures and timing samples. The owner confirmed final acceptance on 2026-12-15.
 
 | Intent criterion | Requirement and scenario | Tasks and check | Result |
 | --- | --- | --- | --- |

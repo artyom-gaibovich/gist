@@ -2,7 +2,7 @@
 
 ## Problem and outcome
 
-Experiments with prompts produce several results per lecture. Today [NoteList](../../apps/desktop/src/Notes.tsx) only opens results and [lib.rs](../../apps/desktop/src-tauri/src/lib.rs) has no note removal command. Users need to clean up their library, recover an accidental removal after restart and deliberately erase a result without touching the recording or its other notes.
+Experiments with prompts produce several results per lecture. Today [NoteList](../../../apps/desktop/src/Notes.tsx) only opens results and [lib.rs](../../../apps/desktop/src-tauri/src/lib.rs) has no note removal command. Users need to clean up their library, recover an accidental removal after restart and deliberately erase a result without touching the recording or its other notes.
 
 This change owns the shared Trash destination and operations for **completed notes**. [04](04-delete-transcripts.md) extends them to transcripts. Reuse [08 paging](08-library-pagination.md), [05 titles](05-rename-notes.md), [07 reading](07-render-markdown-notes.md) and [02 search](02-search-notes.md). No automatic expiry, cloud deletion, task cancellation, prompt deletion or secure disk erasure claim.
 
@@ -17,9 +17,9 @@ This change owns the shared Trash destination and operations for **completed not
 
 ## Data integrity and dependencies
 
-[store.rs](../../apps/desktop/src-tauri/src/store.rs) stores note requests and results together. A combined note can have the same ID as a transcript. [notes.rs](../../apps/desktop/src-tauri/src/notes.rs) also stores standalone attempts. A pending request with no body is never a deletable saved note. Preserve unrelated generation settings and historical results. Purge only the selected note's stored content, its private snapshot and derived search data. Preserve shared job identity, transcript segments, source media, reusable templates, credentials and siblings.
+[store.rs](../../../apps/desktop/src-tauri/src/store.rs) stores note requests and results together. A combined note can have the same ID as a transcript. [notes.rs](../../../apps/desktop/src-tauri/src/notes.rs) also stores standalone attempts. A pending request with no body is never a deletable saved note. Preserve unrelated generation settings and historical results. Purge only the selected note's stored content, its private snapshot and derived search data. Preserve shared job identity, transcript segments, source media, reusable templates, credentials and siblings.
 
-[Processing.tsx](../../apps/desktop/src/Processing.tsx) currently offers Open note for completed generation. Track availability of each output separately. Show In Trash with navigation to Trash, restore Open note on recovery and show Deleted with no broken action on purge. Preserve minimal operational history and any surviving Open transcript link. Never make a removed output appear retryable or trigger a provider call. Account for joins that currently infer job kind from note existence.
+[Processing.tsx](../../../apps/desktop/src/Processing.tsx) currently offers Open note for completed generation. Track availability of each output separately. Show In Trash with navigation to Trash, restore Open note on recovery and show Deleted with no broken action on purge. Preserve minimal operational history and any surviving Open transcript link. Never make a removed output appear retryable or trigger a provider call. Account for joins that currently infer job kind from note existence.
 
 ## Two prototypes and review
 
@@ -48,4 +48,4 @@ Run Rust transaction and migration tests with standalone, combined, orphan and p
 - **Stop** on data loss outside the confirmed set, a broken shared job or partial commit.
 - **Reject** if Cancel mutates data, Undo targets the wrong note, recovery fails, links break or timings fail.
 
-Prepare one OpenSpec change across [transcription-notes](../../openspec/specs/transcription-notes/spec.md), [desktop-workspace](../../openspec/specs/desktop-workspace/spec.md) and affected [Processing](../../openspec/specs/desktop-processing/spec.md) scenarios. Describe availability transitions and shared bin semantics. Complete the [required evidence](README.md#evidence-required-for-each-change) and obtain owner acceptance.
+Prepare one OpenSpec change across [transcription-notes](../../../openspec/specs/transcription-notes/spec.md), [desktop-workspace](../../../openspec/specs/desktop-workspace/spec.md) and affected [Processing](../../../openspec/specs/desktop-processing/spec.md) scenarios. Describe availability transitions and shared bin semantics. Complete the [required evidence](README.md#evidence-required-for-each-change) and obtain owner acceptance.

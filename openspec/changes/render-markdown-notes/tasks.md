@@ -62,7 +62,7 @@ Open each fixture offline, toggle both modes, follow available outline entries, 
 
 ## Acceptance traceability
 
-IDs follow the [brief's acceptance table](../../../docs/intents/07-render-markdown-notes.md#acceptance-scenarios). The [delta](specs/transcription-notes/spec.md) carries the same IDs. Results below refer to product verification. Strict proposal validation alone cannot establish them.
+IDs follow the [brief's acceptance table](../../../docs/intents/15-12-2026/07-render-markdown-notes.md#acceptance-scenarios). The [delta](specs/transcription-notes/spec.md) carries the same IDs. Results below refer to product verification. Strict proposal validation alone cannot establish them.
 
 | ID | Requirement | Tasks | Observable check | Result |
 | --- | --- | --- | --- | --- |

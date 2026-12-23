@@ -1,5 +1,5 @@
 import { NoteReader } from "./NoteReader";
-import { useNote, NoteFields, Composer, type Note, type NoteSummary, type RecordSummary, NoteList } from "./Notes";
+import { useNote, NoteFields, Composer, type Note, type NoteSummary, type RecordSummary, NoteList, NoteTable, toggleCourse } from "./Notes";
 import { Processing, type Job } from "./Processing";
 import { listen } from "@tauri-apps/api/event";
 import { Downloads } from "./Downloads";
@@ -76,7 +76,7 @@ const orders = ["Newest first", "Oldest first"];
 type Page = "notes" | "compose" | "library" | "settings" | "processing" | "downloads";
 type Document = { kind: "transcript" | "note"; id: string };
 type Route = { page: Page; document?: Document; origin?: string; previous?: Route; scroll?: number; readerFocus?: string };
-type WorkspaceSummary = { courses: string[]; activeJobs: number };
+type WorkspaceSummary = { courses: string[]; noteCourses: string[]; activeJobs: number };
 
 function routeLabel(route: Route | undefined, fallback: string) {
   if (route?.document) return route.document.kind === "transcript" ? "Transcript" : "Note";
@@ -141,8 +141,8 @@ function DocumentReader({ route, revision, session, back, compose, openRecord, o
         </div>
       </> : <>
         <div className="note-info">
-          <h1 tabIndex={-1} ref={heading} title={detail.snapshot.name}>{detail.snapshot.name}</h1>
-          {detail.record ? <button className="back" title={detail.title} data-reader-action="source" onClick={() => openRecord(detail.record!)}>{detail.title}</button> :
+          <h1 tabIndex={-1} ref={heading} title={detail.title}>{detail.title}</h1>
+          {detail.record ? <button className="back" title={detail.sourceLabel} data-reader-action="source" onClick={() => openRecord(detail.record!)}>Source · {detail.sourceLabel}</button> :
             <span>Source unavailable</span>}
           <details onKeyDown={event=>{
             if(event.key==="Escape"){
@@ -153,6 +153,8 @@ function DocumentReader({ route, revision, session, back, compose, openRecord, o
             <summary>Note details</summary>
             <div className="stack">
               <strong>{detail.title}</strong>
+              <p>{detail.course || "Unknown course"} · {detail.snapshot.name}</p>
+              <p>Source transcript · {detail.sourceLabel}{!detail.record && " · Unavailable"}</p>
               <p>{detail.snapshot.provider} · {detail.snapshot.model} · {new Date(detail.created * 1000).toLocaleString("en")}</p>
               {detail.snapshot.instruction && <div>Your request<div className="reading">{detail.snapshot.instruction}</div></div>}
               <div>Prompt<div className="reading">{detail.snapshot.body}</div></div>
@@ -169,7 +171,7 @@ function App() {
   const [route, setRoute] = useState<Route>({ page: "library" });
   const { page, document: detail } = route;
   const session = useRef<CollectionSession>(new Map()).current;
-  const [summary, setSummary] = useState<WorkspaceSummary>({ courses: [], activeJobs: 0 });
+  const [summary, setSummary] = useState<WorkspaceSummary>({ courses: [], noteCourses: [], activeJobs: 0 });
   const [summaryError, setSummaryError] = useState(false);
   const [queueError, setQueueError] = useState("");
   const [version, setVersion] = useState(-1);
@@ -191,7 +193,11 @@ function App() {
   function openRecord(id: string) { setRoute({ page: "library", document: { kind: "transcript", id }, previous: previousRoute() }); }
   const [settingsTab, setSettingsTab] = useState("Appearance");
   function provider() { setSettingsTab("Provider"); navigate("settings"); }
-  function compose(id?: string) { setRoute({ page: "compose", origin: id, previous: previousRoute() }); }
+  function compose(id?: string) {
+    const previous = previousRoute();
+    if (!id) previous.readerFocus = "new";
+    setRoute({ page: "compose", origin: id, previous });
+  }
   function back() {
     rememberViewport();
     setRoute(route.previous ?? { page: page === "compose" ? "notes" : page });
@@ -200,6 +206,8 @@ function App() {
   const [url, setUrl] = useState("");
   const [filters, setFilters] = useState<string[]>([]);
   const [order, setOrder] = useState(orders[0]);
+  const [noteFilters, setNoteFilters] = useState<string[]>([]);
+  const [noteOrder, setNoteOrder] = useState(orders[0]);
   const [activeOnly, setActiveOnly] = useState(false);
   const [recent, setRecent] = useState<string[]>(() => JSON.parse(localStorage.getItem("recent") ?? "[]"));
   const [expanded, setExpanded] = useState(true);
@@ -222,9 +230,14 @@ function App() {
     } finally { setRecording(false); }
   }
 
-  const codes = [...summary.courses];
-  const shortcuts = [...new Set([...recent.filter(c => codes.includes(c)), ...summary.courses])].slice(0, 4);
-  codes.sort((a,b) => a.localeCompare(b, "en", {numeric: true}));
+  const browsingNotes = page === "notes" || page === "compose";
+  const options = browsingNotes ? summary.noteCourses : summary.courses;
+  const sidebarFilters = browsingNotes ? noteFilters : filters;
+  const emptyNotes = noteFilters.length
+    ? `No notes for ${noteFilters.join(" + ")}. Choose New note to start from a transcript.`
+    : "Choose New note to start from a transcript.";
+  const shortcuts = [...new Set([...recent.filter(c => options.includes(c)), ...options])].slice(0, 4);
+  const codes = [...options].sort((a,b) => a.localeCompare(b, "en", {numeric: true}));
 
   function remember(code: string) {
     const next = [code, ...shortcuts.filter(c => c !== code)].slice(0, 4);
@@ -233,14 +246,17 @@ function App() {
   }
   function navigate(next: Page) {
     rememberViewport();
-    if (!busy) resetNote();
     setRoute({ page: next });
   }
   function filter(code: string, multiple = false) {
-    const next = !code ? [] : !multiple ? [code] :
-      filters.includes(code) ? filters.filter(c => c !== code) : [...filters, code];
-    setFilters(next);
+    const next = multiple ? toggleCourse(sidebarFilters, code) : code ? [code] : [];
     if (next.includes(code)) remember(code);
+    if (browsingNotes) {
+      setNoteFilters(next);
+      if (page !== "notes" || detail) navigate("notes");
+      return;
+    }
+    setFilters(next);
     if (next.length === 1 && !busy && !retake) setCourse(next[0]);
     if (!multiple) navigate("library");
   }
@@ -356,16 +372,16 @@ function App() {
         <Icon name="youtube" />YouTube</button>
       <hr />
       <Picker label="All courses" title={"All courses · " + codes.length} options={codes}
-        selected={filters} choose={filter} search />
+        selected={sidebarFilters} choose={filter} search clearable={browsingNotes} />
       <p>Recent courses</p>
-      {shortcuts.map(c => <button key={c} className="nav shortcut" aria-pressed={filters.includes(c)}
-        onClick={() => filter(c)}><span>{c}</span></button>)}
+      {shortcuts.map(c => <button key={c} className="nav shortcut" aria-pressed={sidebarFilters.includes(c)}
+        onClick={() => filter(c)}><span>{c}</span>{browsingNotes && sidebarFilters.includes(c) && <b aria-hidden="true">✓</b>}</button>)}
       <hr />
       <button className="nav" aria-current={page === "settings" && "page"} onClick={() => navigate("settings")}>Settings</button>
       {queueError && <p role="alert">{queueError}</p>}
       {summaryError && <p role="alert">Could not refresh courses or active jobs. <button onClick={refresh}>Retry</button></p>}
     </aside>
-    <main id="library" className={detail?.kind === "note" ? "fixed-main note-main" : !detail && ["library", "notes", "processing"].includes(page) ? "fixed-main" : undefined}>
+    <main id="library" className={detail?.kind === "note" ? "fixed-main note-main" : !detail && ["library", "notes", "processing", "compose"].includes(page) ? "fixed-main" : undefined}>
       <div hidden={page !== "settings"}><Settings tab={settingsTab} setTab={setSettingsTab} visible={page === "settings"}
         setup={() => { navigate("library"); setExpanded(true); }} /></div>
       <div hidden={page !== "downloads"}><Downloads /></div>
@@ -374,17 +390,26 @@ function App() {
         open={openRecord}
         setup={() => { navigate("library"); setExpanded(true); }}
         record={job => {
-          setRetake(job); setCourse(job.course); setTags(job.tags.join(", "));
+          resetNote(); setRetake(job); setCourse(job.course); setTags(job.tags.join(", "));
           setSource("mic"); setError(""); setExpanded(true); navigate("library");
         }} />}
       {detail && <DocumentReader key={detail.kind + ":" + detail.id} route={route} revision={revision}
         session={session} back={back} compose={compose} openRecord={openRecord} openNote={openNote} />}
       {page === "notes" && !detail && <div className="collection-page">
-        <header><h1>Notes</h1><button className="primary" onClick={() => compose()}>＋ New note</button></header>
-        <Collection<NoteSummary> label="Notes" empty="Choose a transcript to create your first note." scope={{ kind: "notes" }}
-          revision={revision} session={session} render={notes => <NoteList notes={notes} open={openNote} />} />
+        <header><h1>Notes</h1><button className="primary" autoFocus={route.readerFocus === "new"} onClick={() => compose()}>
+          <Icon name="plus" />New note
+        </button></header>
+        <Collection<NoteSummary> label="Notes"
+          empty={emptyNotes} noMatches={emptyNotes}
+          scope={{ kind: "notes", courses: [...noteFilters].sort(), order: noteOrder === orders[1] ? "oldest" : "newest" }}
+          revision={revision} session={session} controls={<>
+            <Picker label="Course" title={noteFilters.join(" + ") || "All courses"} options={codes}
+              selected={noteFilters} search multiple choose={c => filter(c, true)} />
+            <Picker label="Sort by" title={noteOrder} options={orders} selected={[noteOrder]} choose={setNoteOrder} />
+          </>} render={notes => <NoteTable notes={notes} open={openNote} icon={<Icon name="notes" />} />} />
       </div>}
-      {page === "compose" && <Composer initial={route.origin} back={back} backLabel={routeLabel(route.previous, "Notes")}
+      {page === "compose" && <Composer initial={route.origin} back={back} initialCourses={noteFilters} codes={codes}
+        backLabel={routeLabel(route.previous, "Notes")}
         revision={revision} settings={provider} submitted={() => { navigate("processing"); refresh(); }} />}
       <div className="collection-page" hidden={!!detail || page !== "library"}>
         <h1>Transcripts</h1>
