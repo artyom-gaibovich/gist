@@ -14,9 +14,15 @@ const UNAVAILABLE: &str = "Transcript unavailable. Select another transcript.";
 pub struct Snapshot {
     pub provider: String,
     pub model: String,
+    #[serde(default = "legacy_output_limit")]
+    pub output_limit: u32,
     pub name: String,
     pub body: String,
     pub instruction: String,
+}
+
+fn legacy_output_limit() -> u32 {
+    4096
 }
 
 impl Snapshot {
@@ -31,6 +37,7 @@ impl Snapshot {
         }
         if profile.name != self.provider
             || profile.model != self.model
+            || profile.output_limit != self.output_limit
             || !providers::valid_model(&self.model)
             || !db
                 .query_row(
@@ -202,10 +209,19 @@ pub fn process(
 }
 
 fn retry(db: &Connection, id: &str, attempt: i64) -> Result<bool> {
-    Ok(db.execute("UPDATE jobs SET status='queued',error=NULL,attempt=attempt+1
+    let tx = db.unchecked_transaction()?;
+    let changed = tx.execute("UPDATE jobs SET status='queued',error=NULL,attempt=attempt+1
         WHERE id=?1 AND attempt=?2 AND stage='generate' AND status IN ('failed','interrupted')
         AND EXISTS(SELECT 1 FROM notes n JOIN records r ON n.record=r.id WHERE n.job=?1 AND n.body IS NULL)",
-        params![id,attempt])? == 1)
+        params![id,attempt])? == 1;
+    if changed {
+        tx.execute("UPDATE notes SET snapshot=json_set(snapshot,'$.output_limit',
+            (SELECT output_limit FROM providers WHERE name=json_extract(notes.snapshot,'$.provider')))
+            WHERE job=?1 AND EXISTS(SELECT 1 FROM providers WHERE name=json_extract(notes.snapshot,'$.provider'))",
+            [id])?;
+    }
+    tx.commit()?;
+    Ok(changed)
 }
 
 #[tauri::command]
@@ -229,6 +245,7 @@ mod tests {
         Snapshot {
             provider: "AITUNNEL".into(),
             model: "deepseek-v4.1-flash".into(),
+            output_limit: 16384,
             name: "Example".into(),
             body: "Summarize".into(),
             instruction: "In English".into(),
@@ -389,13 +406,16 @@ mod tests {
         assert!(jobs[0]["error"].as_str().unwrap().contains("401"));
         assert_eq!(jobs[0]["record"], "a");
         assert!(jobs[0]["standalone"].as_bool().unwrap());
+        db.execute("UPDATE providers SET output_limit=32768 WHERE name='AITUNNEL'", [])?;
         assert!(retry(&db, &first.id, 1)?);
         assert!(store::claim(&db)?.is_none());
         let next = claim(&db)?.unwrap();
         process(&mut db, &next, |n, t| {
+            assert_eq!(n.output_limit, 32768);
             crate::cloud::mock_completion(n, t, b"corrected")
         })?;
         assert_eq!(list(&db)?[0].body, "saved");
+        assert_eq!(list(&db)?[0].snapshot.output_limit, 32768);
         Ok(())
     }
 

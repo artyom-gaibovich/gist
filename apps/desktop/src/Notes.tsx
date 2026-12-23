@@ -5,7 +5,7 @@ import { Picker } from "./Picker";
 import { PromptFields, type Draft, type Prompt } from "./Prompts";
 import type { Profile } from "./Provider";
 
-export type Snapshot = { provider: string; model: string; name: string; body: string; instruction: string };
+export type Snapshot = { provider: string; model: string; output_limit: number; name: string; body: string; instruction: string };
 
 export function useNote(enabled: boolean) {
   const [profile, setProfile] = useState<Profile>();
@@ -25,7 +25,7 @@ export function useNote(enabled: boolean) {
   }, [enabled]);
   const prompt = items.find(p => p.id === draft.id) ?? items.find(p => p.primary);
   const snapshot = enabled && profile?.configured && profile.model && prompt ?
-    { provider: profile.name, model: profile.model, name: prompt.name, body: prompt.body, instruction: draft.instruction } : undefined;
+    { provider: profile.name, model: profile.model, output_limit: profile.output_limit, name: prompt.name, body: prompt.body, instruction: draft.instruction } : undefined;
   return { profile, items, draft, change, error, snapshot };
 }
 
@@ -35,6 +35,7 @@ export function NoteFields({ form, settings }: {form: ReturnType<typeof useNote>
     {profile && <>
       <PromptFields items={items} draft={draft} change={change} />
       <p>Whisper runs on your Mac. Each selected transcript, prompt, and request will be sent to {profile.name} · {profile.model} ({profile.url}). The provider may charge for generation.</p>
+      <p>Maximum output tokens · {profile.output_limit.toLocaleString("en")}</p>
       {!profile.configured && <p role="alert">Add an API key.</p>}
       {!profile.model && <p role="alert">Select a model.</p>}
     </>}

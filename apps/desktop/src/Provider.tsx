@@ -6,6 +6,7 @@ export type Profile = {
   providers: string[];
   name: string;
   model: string;
+  output_limit: number;
   url: string;
   configured: boolean;
   active: boolean;
@@ -14,6 +15,9 @@ export type Profile = {
 export function Provider() {
   const [profile, setProfile] = useState<Profile>();
   const [model, setModel] = useState("");
+  const [outputLimit, setOutputLimit] = useState("");
+  const limit = Number(outputLimit);
+  const validLimit = Number.isInteger(limit) && limit >= 1 && limit <= 4294967295;
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -22,7 +26,7 @@ export function Provider() {
   const [hasInput, setHasInput] = useState(false);
   const [catalog, setCatalog] = useState<string[]>([]);
   const ready = profile?.active && profile.configured && model === profile.model &&
-    url === profile.url && !hasInput && !busy && !removing;
+    url === profile.url && limit === profile.output_limit && !hasInput && !busy && !removing;
   const key = useRef<HTMLInputElement>(null);
 
   function reset() {
@@ -35,6 +39,7 @@ export function Provider() {
     setHasInput(false);
     setProfile(next);
     setModel(next.model);
+    setOutputLimit(String(next.output_limit));
     setUrl(next.url);
   }
   async function run(status: string, action: () => Promise<void>) {
@@ -52,8 +57,8 @@ export function Provider() {
   useEffect(() => { load(); }, []);
 
   function save() {
-    if (!profile || !key.current) return;
-    const edit = { name: profile.name, model, url, key: key.current.value };
+    if (!profile || !key.current || !validLimit) return;
+    const edit = { name: profile.name, model, url, output_limit: limit, key: key.current.value };
     key.current.value = "";
     setHasInput(false); setCatalog([]);
     void run("Saving…", async () => {
@@ -93,6 +98,9 @@ export function Provider() {
         <label>Model ID<input disabled={!!busy} value={model} autoCapitalize="off" spellCheck={false}
           onChange={e => { reset(); setModel(e.target.value); }} /></label>
       </div>
+      <label>Maximum output tokens<input type="number" min={1} max={4294967295} step={1} disabled={!!busy}
+        value={outputLimit} onChange={e => { reset(); setOutputLimit(e.target.value); }} /></label>
+      <p>Use a limit supported by your model. Reasoning tokens may count toward this budget.</p>
       <label>API base URL<input type="url" disabled={!!busy} value={url} spellCheck={false}
         onChange={e => { reset(); setUrl(e.target.value); }} /></label>
       <p>Allowed endpoint {profile.url}. {profile.active ? "Profile selected." : "Save the profile to select it."}</p>
@@ -116,7 +124,7 @@ export function Provider() {
       </div>
       <p>macOS Keychain stores a separate API key for each provider.</p>
       <div className="actions">
-        <button className="primary" disabled={!!busy || removing} onClick={save}>Save profile</button>
+        <button className="primary" disabled={!!busy || removing || !validLimit} onClick={save}>Save profile</button>
         <button className="secondary" disabled={!ready} onClick={check}>Check connection</button>
       </div>
       <p>This check fetches the model list. Recordings and prompts stay on your Mac.</p>

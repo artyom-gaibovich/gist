@@ -14,6 +14,7 @@ const UNKNOWN: &str = "Select a provider from the list.";
 pub struct Profile {
     pub name: String,
     pub model: String,
+    pub output_limit: u32,
     pub url: &'static str,
     pub configured: bool,
     active: bool,
@@ -84,9 +85,9 @@ pub fn read(
         .map_err(|_| STORAGE)?;
     let name = name.unwrap_or_else(|| selected.clone());
     let url = endpoint(&name)?;
-    let model = db
-        .query_row("SELECT model FROM providers WHERE name=?1", [&name], |r| {
-            r.get(0)
+    let (model, output_limit) = db
+        .query_row("SELECT model,output_limit FROM providers WHERE name=?1", [&name], |r| {
+            Ok((r.get(0)?, r.get(1)?))
         })
         .map_err(|_| STORAGE)?;
     let providers = db
@@ -101,6 +102,7 @@ pub fn read(
         active: name == selected,
         name,
         model,
+        output_limit,
         url,
         providers,
     })
@@ -121,6 +123,7 @@ pub struct Edit {
     url: String,
     model: String,
     key: String,
+    output_limit: u32,
 }
 
 fn save(db: &mut Connection, keys: &Keychain, edit: Edit) -> Result<Profile, &'static str> {
@@ -132,6 +135,9 @@ fn save(db: &mut Connection, keys: &Keychain, edit: Edit) -> Result<Profile, &'s
     if !valid_model(model) || model == key {
         return Err("Enter a model ID from the provider catalog without spaces.");
     }
+    if edit.output_limit == 0 {
+        return Err("Enter a positive output token limit.");
+    }
     if !edit.key.is_empty() {
         if key.is_empty() || !key.bytes().all(|c| c.is_ascii_graphic()) {
             return Err("Enter an API key without spaces.");
@@ -140,8 +146,8 @@ fn save(db: &mut Connection, keys: &Keychain, edit: Edit) -> Result<Profile, &'s
     }
     let tx = db.transaction().map_err(|_| STORAGE)?;
     tx.execute(
-        "UPDATE providers SET model=?1 WHERE name=?2",
-        [model, &edit.name],
+        "UPDATE providers SET model=?1,output_limit=?2 WHERE name=?3",
+        rusqlite::params![model, edit.output_limit, edit.name],
     )
     .map_err(|_| STORAGE)?;
     tx.execute(
@@ -187,6 +193,7 @@ mod tests {
             url: endpoint(name).unwrap().into(),
             model: model.into(),
             key: key.into(),
+            output_limit: 16384,
         }
     }
 

@@ -218,7 +218,7 @@ impl<'a> Adapter<'a> {
         match stop.as_str() {
             Some("model_context_window_exceeded") => return Err(CONTEXT),
             Some("length" | "max_tokens") => {
-                return Err("The response reached the output limit. Select another model.");
+                return Err("The response reached the output token limit. Increase it in Provider settings and retry.");
             }
             Some("refusal" | "content_filter") => return Err(REJECTED),
             _ => (),
@@ -250,7 +250,7 @@ async fn checked<T: Send + 'static>(
     data: tauri::State<'_, Data>,
     name: String,
     model: String,
-    run: impl FnOnce(Adapter) -> Result<T> + Send + 'static,
+    run: impl FnOnce(Adapter, u32) -> Result<T> + Send + 'static,
 ) -> Result<T> {
     let path = data.0.join("library.sqlite");
     tauri::async_runtime::spawn_blocking(move || {
@@ -260,7 +260,10 @@ async fn checked<T: Send + 'static>(
         if selected.name != name || selected.model != model {
             return Err(MODEL);
         }
-        run(Adapter::new(&name, &model, &keys.secret(&name)?)?)
+        run(
+            Adapter::new(&name, &model, &keys.secret(&name)?)?,
+            selected.output_limit,
+        )
     })
     .await
     .map_err(|_| NETWORK)?
@@ -273,7 +276,7 @@ pub async fn check_connection(
     name: String,
     model: String,
 ) -> Result<Vec<String>> {
-    checked(app, data, name, model, |adapter| {
+    checked(app, data, name, model, |adapter, _| {
         adapter.models(&client(Duration::from_secs(20))?)
     })
     .await
@@ -286,10 +289,10 @@ pub async fn test_model(
     name: String,
     model: String,
 ) -> Result<()> {
-    checked(app, data, name, model, |adapter| {
+    checked(app, data, name, model, |adapter, limit| {
         let client = client(Duration::from_secs(60))?;
         adapter.check_access(&client)?;
-        let request = adapter.completion(&client, TEST_PROMPT, "", "OK", 256)?;
+        let request = adapter.completion(&client, TEST_PROMPT, "", "OK", limit)?;
         adapter.text(response(&client, request)?)?;
         Ok(())
     })
@@ -450,7 +453,9 @@ pub fn generate(keys: &Keychain, note: &crate::notes::Snapshot, speech: &str) ->
     let adapter = Adapter::new(&note.provider, &note.model, &key)?;
     let http = client(Duration::from_secs(180))?;
     adapter.check_access(&http)?;
-    let request = adapter.completion(&http, &note.body, &note.instruction, speech, 4096)?;
+    let request = adapter.completion(
+        &http, &note.body, &note.instruction, speech, note.output_limit,
+    )?;
     let text = adapter.text(response(&http, request)?)?;
     if text.as_bytes().windows(key.len()).any(|part| part == key) {
         return Err(REJECTED);
@@ -487,7 +492,9 @@ pub fn mock_completion(note: &crate::notes::Snapshot, speech: &str, key: &[u8]) 
     let http = client(Duration::from_secs(3))?;
     let mut adapter = Adapter::new(&note.provider, &note.model, key)?;
     adapter.base = &base;
-    let request = adapter.completion(&http, &note.body, &note.instruction, speech, 4096)?;
+    let request = adapter.completion(
+        &http, &note.body, &note.instruction, speech, note.output_limit,
+    )?;
     let result = response(&http, request).and_then(|r| adapter.text(r));
     worker.join().unwrap();
     result

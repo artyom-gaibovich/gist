@@ -94,7 +94,7 @@ pub fn open(path: &Path) -> Result<Connection> {
             ) STRICT;
             PRAGMA user_version=1;",
         )?,
-        1..=4 => (),
+        1..=5 => (),
         _ => return Err(rusqlite::Error::InvalidQuery),
     }
     if version < 2 {
@@ -135,6 +135,13 @@ pub fn open(path: &Path) -> Result<Connection> {
             ) STRICT;
             INSERT INTO default_prompt VALUES (1,'summary');
             PRAGMA user_version=4;",
+        )?;
+    }
+    if version < 5 {
+        tx.execute_batch(
+            "ALTER TABLE providers ADD COLUMN output_limit INTEGER NOT NULL DEFAULT 16384
+                CHECK(output_limit BETWEEN 1 AND 4294967295);
+            PRAGMA user_version=5;",
         )?;
     }
     // Additive extension for existing v4 libraries. A pending request has no output.
@@ -521,13 +528,14 @@ mod tests {
             tx.execute("UPDATE notes SET body='temporary' WHERE job='combined'", [])?;
             assert!(tx.execute("UPDATE segments SET end_ms=-1", []).is_err());
         }
+        db.execute_batch("ALTER TABLE providers DROP COLUMN output_limit; PRAGMA user_version=4;")?;
         drop(db);
         for _ in 0..2 {
             let db = open(&path)?;
             assert_eq!(snapshot(&db)?, original);
             assert_eq!(
                 db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))?,
-                4
+                5
             );
         }
         Ok(())

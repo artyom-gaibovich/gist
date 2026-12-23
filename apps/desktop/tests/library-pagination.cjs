@@ -57,7 +57,7 @@ function installIpc() {
         case "plugin:event|listen": listeners.set(args.handler, args.event); return args.handler;
         case "plugin:event|unlisten": return;
         case "model_status": return "ready";
-        case "profile": return { configured: false };
+        case "profile": return { configured: false, output_limit: 16384 };
         case "prompts": return [];
         case "workspace_summary": return { courses: [...new Set(records.map(row => row.course))], activeJobs: jobs.filter(row => row.status === "queued").length };
         case "transcript_detail": {

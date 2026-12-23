@@ -94,7 +94,7 @@ export function Processing({ settings, compose, openNote, session, revision, act
         {job.note && <button className="primary" data-row-action={job.id + ":note"} onClick={() => openNote(job.note!)}>Open note →</button>}
         {generating && !job.record && <p>Source unavailable</p>}
         {failed && generating && job.record && <>
-          <p>The provider may have processed this request. A retry may incur a separate charge. It uses the saved text and original settings. To use a different model, update the profile and create a new note.</p>
+          <p>The provider may have processed this request. A retry may incur a separate charge. It uses the saved text, original model and prompt, and the current output token limit for that provider. To use a different model, update the profile and create a new note.</p>
           <div className="actions">
             <button className="primary" disabled={pending} data-row-action={job.id + ":retry"} onClick={() => retry(job)}>Retry generation</button>
             <button className="secondary" data-row-action={job.id + ":settings"} onClick={settings}>Provider settings</button>

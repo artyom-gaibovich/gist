@@ -42,6 +42,7 @@ fn previous_libraries() -> Result<()> {
         let path = dir.path().join("v4.db");
         let mut db = frozen(&path, notes)?;
         let mut original = snapshot(&db)?;
+        for row in &mut original[6] { row.push(Value::Integer(16384)); }
         for row in &mut original[3][..3] {
             if let Value::Text(ref mut text) = row[2] {
                 text.push_str(GUIDANCE);
@@ -82,7 +83,8 @@ fn exact_matches_only_once() -> Result<()> {
         UPDATE prompts SET name='lecture notes' WHERE id='lecture';
         UPDATE prompts SET body=body||' ' WHERE id='summary';",
     )?;
-    let expected = snapshot(&db)?;
+    let mut expected = snapshot(&db)?;
+    for row in &mut expected[6] { row.push(Value::Integer(16384)); }
     drop(db);
     let db = open(&path)?;
     assert!(marker(&db)?.is_empty());
@@ -127,6 +129,7 @@ fn rollback_and_retry() -> Result<()> {
             )?;
         }
         let mut expected = initial;
+        for row in &mut expected[6] { row.push(Value::Integer(16384)); }
         expected[3][1][2] = Value::Text("After upgrade".into());
         for _ in 0..2 {
             assert_eq!(snapshot(&open(&path)?)?, expected);

@@ -8,12 +8,12 @@ Turn a selected transcript into a reusable note with a configurable cloud langua
 
 ### Requirement: Configure cloud generation
 
-The Mac app SHALL support a choice of cloud providers, a model and a replaceable or removable API key per provider. Credentials SHALL be stored in the system credential store and excluded from readable settings, notes, errors and logs.
+The Mac app SHALL support a choice of cloud providers, a model, a positive configurable maximum output token limit and a replaceable or removable API key per provider. Credentials SHALL be stored in the system credential store and excluded from readable settings, notes, errors and logs.
 
 #### Scenario: Configure two providers
 
 - **WHEN** a user configures two providers and switches back to the first after restarting
-- **THEN** the first provider's model and configured status are restored and the key stays masked
+- **THEN** the first provider's model, output token limit and configured status are restored and the key stays masked
 - **AND** a connection test uses only that provider's credentials and no transcript
 
 #### Scenario: Missing configuration
@@ -58,6 +58,12 @@ The app SHALL offer creation from Notes with a searchable source picker and from
 - **WHEN** the input exceeds the supported model context
 - **THEN** the app identifies the size problem and offers a model change without silently dropping speech
 
+#### Scenario: Output token limit reached
+
+- **WHEN** generation reaches its configured output token limit
+- **THEN** the app explains how to increase the limit in Provider settings
+- **AND** an explicit retry uses the current limit for the original provider and the saved transcript, model and prompt
+
 #### Scenario: Select a transcript outside the visible page
 
 - **GIVEN** a transcript outside the current transcript page and other sources with the same title
@@ -68,7 +74,7 @@ The app SHALL offer creation from Notes with a searchable source picker and from
 
 ### Requirement: Keep linked results
 
-The app SHALL save each successful note independently with its source ID, provider, model, prompt snapshot, additional instruction and creation time. Opening or copying a saved result SHALL work offline. Notes and notes linked to a transcript SHALL use separately bounded pages. Source links SHALL resolve by ID across collection pages.
+The app SHALL save each successful note independently with its source ID, provider, model, output token limit, prompt snapshot, additional instruction and creation time. Opening or copying a saved result SHALL work offline. Notes and notes linked to a transcript SHALL use separately bounded pages. Source links SHALL resolve by ID across collection pages.
 
 #### Scenario: Revisit two notes
 
