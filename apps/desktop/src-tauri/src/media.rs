@@ -209,16 +209,94 @@ impl Pipeline {
         }
         let json = File::open(scratch.path().join("speech.json")).map_err(|_| RECOGNIZE)?;
         let mut output: Output = serde_json::from_reader(json).map_err(|_| RECOGNIZE)?;
-        output.transcription.retain(|s| !s.text.trim().is_empty());
-        if !output
+        output.prepare()?;
+        Ok(output)
+    }
+}
+
+impl Output {
+    fn prepare(&mut self) -> Result<(), &'static str> {
+        self.transcription.retain(|s| !s.text.trim().is_empty());
+        if !self
             .transcription
             .iter()
             .any(|s| s.text.chars().any(char::is_alphanumeric))
         {
             return Err(EMPTY);
         }
-        Ok(output)
+
+        // Whisper can emit words at a single timestamp. Keep them with the
+        // preceding segment, or the first timed segment at the start of a file.
+        let mut timed: Vec<Segment> = Vec::with_capacity(self.transcription.len());
+        let mut leading = String::new();
+        let mut previous_end = 0;
+        for mut segment in self.transcription.drain(..) {
+            let offsets = &segment.offsets;
+            if offsets.from < previous_end || offsets.to < offsets.from {
+                return Err(RECOGNIZE);
+            }
+            previous_end = offsets.to;
+            if offsets.from == offsets.to {
+                let text = timed.last_mut().map_or(&mut leading, |s| &mut s.text);
+                if !text.is_empty() {
+                    text.push(' ');
+                }
+                text.push_str(segment.text.trim());
+                continue;
+            }
+            if !leading.is_empty() {
+                segment.text = format!("{leading} {}", segment.text.trim());
+                leading.clear();
+            }
+            timed.push(segment);
+        }
+        if timed.is_empty() {
+            return Err(RECOGNIZE);
+        }
+        self.transcription = timed;
+        Ok(())
     }
+}
+
+#[test]
+fn zero_duration_speech_survives_storage() -> rusqlite::Result<()> {
+    let mut db = store::open(Path::new(":memory:"))?;
+    store::enqueue(
+        &mut db,
+        &[Source::Youtube(
+            "https://www.youtube.com/watch?v=LcvKd42DGQU".into(),
+        )],
+        "ML",
+        &[],
+        crate::model::Model::LargeV3Turbo,
+        None,
+    )?;
+    let work = store::claim(&db)?.unwrap();
+    store::stage(&db, &work, "recognize", None)?;
+    let mut output: Output = serde_json::from_str(
+        r#"{
+        "result":{"language":"ru"},
+        "transcription":[
+            {"offsets":{"from":0,"to":0},"text":" Начало"},
+            {"offsets":{"from":1683640,"to":1685640},"text":" Один"},
+            {"offsets":{"from":1685640,"to":1685640},"text":" два "},
+            {"offsets":{"from":1685640,"to":1686640},"text":" три"}
+        ]
+    }"#,
+    )
+    .unwrap();
+    output.prepare().unwrap();
+    store::complete(
+        &mut db,
+        &work,
+        &output.result.language,
+        &output.transcription,
+    )?;
+    assert_eq!(store::transcript(&db, &work.id)?, "Начало Один два три");
+    assert_eq!(output.transcription.len(), 2);
+    assert_eq!(output.transcription[0].offsets.to, 1685640);
+    assert_eq!(output.transcription[1].offsets.from, 1685640);
+    Ok(())
 }
 
 #[test]
