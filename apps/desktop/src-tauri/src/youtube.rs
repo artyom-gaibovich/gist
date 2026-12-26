@@ -7,6 +7,27 @@ use tauri::{Manager, Url};
 
 const INVALID: &str = "Paste a link to a single YouTube video.";
 const FETCH: &str = "Could not retrieve the video. Check your connection and confirm the video is available on YouTube, then try again.";
+const SIGN_IN: &str = "YouTube asked for human verification. Open the video in your browser and complete any checks. Gist downloads without signing in. Try again later or use a local file.";
+const RATE_LIMIT: &str =
+    "YouTube limited requests from your network (HTTP 429). Pause other downloads and wait before trying again.";
+const TIMEOUT: &str = "YouTube took too long to respond. Check your connection and try again.";
+
+fn fetch_error(stderr: &[u8]) -> &'static str {
+    let diagnostics = String::from_utf8_lossy(stderr);
+    // A sign-in challenge can follow a 429 warning. Show the more specific cause.
+    if diagnostics.contains("Sign in to confirm you’re not a bot")
+        || diagnostics.contains("Sign in to confirm you're not a bot")
+    {
+        SIGN_IN
+    } else if diagnostics.contains("HTTP Error 429:") {
+        RATE_LIMIT
+    } else if diagnostics.contains("Read timed out") || diagnostics.contains("Connection timed out")
+    {
+        TIMEOUT
+    } else {
+        FETCH
+    }
+}
 
 pub fn canonical(value: &str) -> Result<String, &'static str> {
     let url = Url::parse(value.trim()).map_err(|_| INVALID)?;
@@ -56,7 +77,7 @@ pub fn fetch(
     let mut cmd = Command::new(helpers.join("yt-dlp"));
     cmd.current_dir(dir)
         .stdin(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
         .env("DENO_DIR", dir.join("deno"))
         .args([
@@ -77,6 +98,10 @@ pub fn fetch(
             "2",
             "--fragment-retries",
             "2",
+            "--retry-sleep",
+            "http:exp=2:8",
+            "--retry-sleep",
+            "extractor:exp=2:8",
             "--no-progress",
             "--no-simulate",
             "--print",
@@ -111,7 +136,7 @@ pub fn fetch(
         .output()
         .map_err(|_| "Download helper missing. Reinstall Gist.")?;
     if !output.status.success() {
-        return Err(FETCH);
+        return Err(fetch_error(&output.stderr));
     }
     let stdout = String::from_utf8_lossy(&output.stdout);
     let mut lines = stdout.lines();
@@ -173,6 +198,23 @@ pub async fn download_video(
     })
     .await
     .map_err(|_| FETCH)?
+}
+
+#[test]
+fn youtube_restrictions_are_reported_without_exposing_helper_output() {
+    let limited = "WARNING: [youtube] hirsr-9K-Y0: Unable to download webpage: HTTP Error 429: Too Many Requests";
+    let challenge = "ERROR: [youtube] hirsr-9K-Y0: Sign in to confirm you’re not a bot. Use --cookies-from-browser";
+    assert_eq!(
+        fetch_error(format!("{limited}\n{challenge}").as_bytes()),
+        SIGN_IN
+    );
+    assert_eq!(fetch_error(limited.as_bytes()), RATE_LIMIT);
+    assert_eq!(
+        fetch_error(b"ERROR: HTTP Error 429: Too Many Requests"),
+        RATE_LIMIT
+    );
+    assert_eq!(fetch_error(b"ERROR: private details"), FETCH);
+    assert_eq!(fetch_error(b"ERROR: Read timed out."), TIMEOUT);
 }
 
 #[test]
