@@ -19,6 +19,30 @@ for (const delta of [-1, 0, 1]) {
 }
 assert(!accepts("math", "\\href{https://example.org}{link}"));
 assert(!accepts("mermaid", "flowchart LR\nA --> B\nclick A action"));
+const lecture = `flowchart TD
+    ML["Машинное обучение"] --> SL["Supervised Learning<br/>Обучение с учителем"]
+    ML --> UL["Unsupervised Learning<br/>Обучение без учителя"]
+    ML --> RL["Reinforcement Learning<br/>Обучение с подкреплением"]
+    SL --> SL1["Классификация"]
+    SL --> SL2["Регрессия"]
+    SL --> SL3["Ранжирование"]
+    UL --> UL1["Кластеризация"]
+    UL --> UL2["Понижение размерности"]
+    RL --> RL1["Агент + среда + награда"]`;
+assert(accepts("mermaid", lecture));
+assert.equal(result.vertical, true);
+assert.equal(result.edges.length, 9);
+assert.deepEqual(result.nodes.map((node) => node.rank), [0, 1, 1, 1, 2, 2, 2, 2, 2, 2]);
+assert.deepEqual(result.nodes[1].rows, ["Supervised Learning", "Обучение с учителем"]);
+assert.deepEqual(result.nodes[9].rows, ["Агент + среда + награда"]);
+assert(accepts("mermaid", 'flowchart LR\nB --> C\nA["Start"] --> B["Next"]'));
+assert.equal(result.vertical, false);
+assert.deepEqual(result.nodes.map((node) => node.rank), [1, 2, 0]);
+assert.deepEqual(result.nodes[0].rows, ["Next"]);
+assert(!accepts("mermaid", "flowchart TD\nA --> B\nB --> A"));
+assert(!accepts("mermaid", 'flowchart TD\nA["<img src=x>"] --> B'));
+assert(!accepts("mermaid", 'flowchart TD\nA["<br onclick=alert(1)>"] --> B'));
+
 globalThis.innerHeight = 500;
 let active = 0,
   sent = 0,

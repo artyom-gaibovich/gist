@@ -43,29 +43,72 @@ function project(markup) {
   return visit(parseDocument(markup, { xmlMode: true }).children[0]);
 }
 
-// A deliberately small Mermaid grammar. No directives or arbitrary SVG.
+// Only plain text and explicit line breaks are allowed in flowchart labels.
+function flowchart(lines, vertical) {
+  const nodes = [];
+  const ids = new Map();
+  const edges = [];
+  function node(id, label) {
+    if (!ids.has(id)) {
+      if (nodes.length === 100) throw Error();
+      ids.set(id, nodes.length);
+      nodes.push({ rank: 0 });
+    }
+    const index = ids.get(id);
+    if (label !== undefined) {
+      const rows = label.split(/<br\s*\/?>/i).map((row) => row.trim());
+      if (rows.length > 4 || rows.some((row) => !row || row.length > 64 || /[<>]/.test(row))) throw Error();
+      nodes[index].rows = rows;
+    }
+    return index;
+  }
+
+  const endpoint = String.raw`(\w{1,15})(?:\["([^"]{1,280})"\])?`;
+  const arrow = new RegExp("^" + endpoint + "\\s*-->\\s*" + endpoint + "$");
+  for (const line of lines) {
+    const match = line.match(arrow);
+    if (!match) throw Error();
+    const [, from, fromLabel, to, toLabel] = match;
+    edges.push({ a: node(from, fromLabel), b: node(to, toLabel) });
+  }
+  for (const [id, index] of ids) nodes[index].rows ??= [id];
+
+  // Each node follows its longest incoming path, regardless of declaration order.
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let changed = false;
+    for (const { a, b } of edges) {
+      if (nodes[b].rank > nodes[a].rank) continue;
+      nodes[b].rank = nodes[a].rank + 1;
+      changed = true;
+    }
+    if (!changed) return { vertical, nodes, edges };
+  }
+  throw Error(); // A cycle has no finite ranking.
+}
+
 function diagram(source) {
   const [kind, ...lines] = source
     .trim()
     .split(/\r?\n/)
-    .map((line) => line.trim());
-  const flow = kind === "flowchart LR";
-  if ((!flow && kind !== "sequenceDiagram") || !lines.length || lines.length > 200) throw Error();
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length || lines.length > 200) throw Error();
+  if (/^flowchart (LR|TD|TB)$/.test(kind)) return flowchart(lines, kind !== "flowchart LR");
+  if (kind !== "sequenceDiagram") throw Error();
+
   const names = new Set();
   const edges = lines.map((line) => {
-    const match = line.match(
-      flow ? /^(\w{1,15}) --> (\w{1,15})$/ : /^(\w{1,15})(--?>>)(\w{1,15}): ([\w ]{1,36})$/,
-    );
+    const match = line.match(/^(\w{1,15})(--?>>)(\w{1,15}): ([\w ]{1,36})$/);
     if (!match) throw Error();
-    const [, from, to, label, dashed] = flow ? match : [null, match[1], match[3], match[4], match[2] === "-->>"];
+    const [, from, arrow, to, label] = match;
     names.add(from).add(to);
     const ids = [...names];
-    const a = ids.indexOf(from),
-      b = ids.indexOf(to);
-    if (a === b || (flow && b !== a + 1) || names.size > 100) throw Error();
-    return { a, b, label, dashed };
+    const a = ids.indexOf(from);
+    const b = ids.indexOf(to);
+    if (a === b || names.size > 100) throw Error();
+    return { a, b, label, dashed: arrow === "-->>" };
   });
-  return { flow, names: [...names], edges };
+  return { names: [...names], edges };
 }
 
 self.onmessage = ({ data: { language, source, display } }) => {
